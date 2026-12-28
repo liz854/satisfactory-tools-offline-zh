@@ -1,0 +1,32 @@
+<settings-section [resetCategories]="['map']" title="地图" [icon]="sectionIcon" description="设置地图上的位置坐标与标记显示方式。">
+
+		<div class="subsection-title">坐标</div>
+		<div class="mb-3">
+			<div class="form-check">
+				<input class="form-check-input" type="radio" name="map-coordinates" id="map-coordinates-game" value="game" [ngModel]="map.coordinates" (ngModelChange)="set('coordinates', $event)"/>
+				<label class="form-check-label" for="map-coordinates-game">与游戏内一致（米）</label><setting-reset-button category="map" field="coordinates"/>
+			</div>
+			<div class="form-check">
+				<input class="form-check-input" type="radio" name="map-coordinates" id="map-coordinates-engine" value="engine" [ngModel]="map.coordinates" (ngModelChange)="set('coordinates', $event)"/>
+				<label class="form-check-label" for="map-coordinates-engine">引擎单位（厘米）</label>
+			</div>
+			<div class="form-text">
+				游戏内以米显示位置，而存档文件和其他地图工具使用大 100 倍的引擎单位。在地图搜索框里输入的坐标也会按此规则解析。
+			</div>
+		</div>
+
+		<div class="subsection-title">标记</div>
+		<div class="form-check mb-3">
+			<input
+				class="form-check-input"
+				type="checkbox"
+				id="arachnophobia"
+				[ngModel]="map.arachnophobia"
+				(ngModelChange)="set('arachnophobia', $event)"
+			/>
+			<label class="form-check-label" for="arachnophobia">蜘蛛恐惧症模式</label><setting-reset-button category="map" field="arachnophobia"/>
+			<div class="form-text">
+				地图上的毒刺兽会像游戏自带的蜘蛛恐惧症模式一样显示成小猫。
+			</div>
+		</div>
+</settings-section>

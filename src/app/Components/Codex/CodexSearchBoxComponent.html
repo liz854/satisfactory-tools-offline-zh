@@ -1,0 +1,18 @@
+<div class="position-relative">
+	<fa-icon [icon]="faMagnifyingGlass" class="search-icon"></fa-icon>
+	<input
+		type="search"
+		class="form-control form-control-sm bg-dark text-light border-secondary"
+		[placeholder]="'搜索' + state.scopeLabel() + '…'"
+		autocomplete="off"
+		[value]="state.query()"
+		(input)="onInput($event)"
+		(keydown)="onKeydown($event)"
+		aria-label="搜索图鉴"
+	/>
+	@if (state.active()) {
+		<button type="button" class="clear-btn" aria-label="清除搜索" (click)="state.clear()">
+			<fa-icon [icon]="faXmark"></fa-icon>
+		</button>
+	}
+</div>

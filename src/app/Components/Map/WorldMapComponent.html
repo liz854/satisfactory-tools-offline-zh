@@ -1,0 +1,313 @@
+@switch (backgrounds.state()) {
+	@case ('ready') {
+		<map-view
+			[background]="backgrounds.background()!"
+			[view]="location.view()"
+			[markers]="markers.visibleMarkers()"
+			[photo]="photo()"
+			[symbols]="location.layers().symbols"
+			[clusters]="location.layers().isLayerOn('clusters')"
+			[coordinates]="coordinates()"
+			[areas]="overlays.areas()"
+			[pins]="overlays.pins()"
+			[drafting]="draw.editing()"
+			[draft]="draw.points() ?? []"
+			[measuring]="measure.editing()"
+			[measure]="measure.points() ?? []"
+			[highlight]="mapFocus.highlight()"
+			[focus]="mapFocus.focus()"
+			[heatmap]="overlays.heatmap()"
+			[spots]="overlays.spots()"
+			[siteFocus]="siteFocus()"
+			[siteClicks]="siteClicks()"
+			[marksEditable]="true"
+			(siteClick)="onSiteClick($event)"
+			(markToggle)="onMarkToggle($event)"
+			(pinRemove)="removePin($event)"
+			(viewChange)="onViewChange($event)"
+			(draftPoint)="draw.add($event)"
+			(draftClose)="finishDrawing()"
+			(measurePoint)="measure.add($event)"
+			(measureEnd)="finishMeasuring()"
+			(keydown.escape)="onEscape($event)"
+		/>
+
+		<div #gameBar class="map-game-bar">
+			<div class="btn-group shadow-sm">
+				<button
+					type="button"
+					class="btn btn-sm btn-dark"
+					[class.active]="sidePanel() === 'layers'"
+					[attr.aria-expanded]="sidePanel() === 'layers'"
+					tooltip="图层" placement="bottom" container="body"
+					aria-label="图层"
+					(click)="toggleSidePanel('layers')"
+				><fa-icon [icon]="faLayerGroup" [fixedWidth]="true"></fa-icon></button>
+				<button
+					type="button"
+					class="btn btn-sm btn-dark"
+					[class.active]="measure.editing()"
+					[attr.aria-pressed]="measure.editing()"
+					tooltip="测量距离" placement="bottom" container="body"
+					aria-label="测量距离"
+					(click)="startMeasuring()"
+				><fa-icon [icon]="faRulerHorizontal" [fixedWidth]="true"></fa-icon></button>
+				<button
+					type="button"
+					class="btn btn-sm btn-dark"
+					[class.active]="sidePanel() === 'export'"
+					[attr.aria-expanded]="sidePanel() === 'export'"
+					tooltip="导出图片" placement="bottom" container="body"
+					aria-label="导出图片"
+					(click)="toggleSidePanel('export')"
+				><fa-icon [icon]="faImage" [fixedWidth]="true"></fa-icon></button>
+			</div>
+			<map-game (load)="openSaveDialog()"/>
+			<span class="map-game-extra"><ng-content/></span>
+			<map-search [entries]="search.entries()" [coordinates]="coordinates()" (pick)="search.pick($event)" (cleared)="mapFocus.clearHighlight()" (activated)="markers.requestCollectibles()"/>
+			@if (search.filter(); as filter) {
+				<span class="map-filter-chip shadow-sm">
+					<span class="text-truncate">仅显示：{{ filter.labels.join('、') }}</span>
+					<button
+						type="button"
+						class="btn btn-link btn-sm text-reset p-0"
+						tooltip="显示全部内容" placement="bottom" container="body"
+						aria-label="显示全部内容"
+						(click)="search.clearFilter()"
+					><fa-icon [icon]="faXmark" [fixedWidth]="true"></fa-icon></button>
+				</span>
+			}
+		</div>
+
+		@switch (sidePanel()) {
+			@case ('layers') {
+				<div class="map-game-panel">
+					<map-layers
+						class="shadow"
+						[layers]="overlays.layers()"
+						[state]="location.layers()"
+						[photo]="backgrounds.photo()"
+						[gameName]="gameName()"
+						(stateChange)="onLayersChange($event)"
+						(loadSave)="closeSidePanel(); openSaveDialog()"
+						(closed)="closeSidePanel()"
+						(listWanted)="markers.requestCollectibles()"
+					/>
+				</div>
+			}
+			@case ('export') {
+				<div class="map-game-panel">
+					<map-export
+						class="shadow"
+						[viewWidth]="viewWidth()"
+						[busy]="exporting()"
+						[photoCredit]="photo()?.credit ?? null"
+						(exported)="exportImage($event)"
+						(closed)="closeSidePanel()"
+					/>
+				</div>
+			}
+		}
+
+		@if (!busyDrawing()) {
+			<div class="map-plan-dock" [class.above-credit]="photo() !== null">
+				@switch (planPanel()) {
+					@case ('area') {
+						<map-area class="shadow" (redraw)="startDrawing()" (closed)="closePlanPanel()"/>
+					}
+					@case ('site') {
+						<map-factory-site
+							class="shadow"
+							[explanation]="siteExplanation()"
+							[saved]="explanationSaved()"
+							[spotBlocker]="planSettings.blocker()"
+							(spot)="showSpot($event)"
+							(useSpot)="useSpot()"
+							(removeSpot)="removePin('target')"
+							[clearable]="!explanationSaved()"
+							(clearSpot)="closeSite()"
+							(closed)="closePlanPanel()"
+						/>
+					}
+					@case ('plans') {
+						<map-folder-plans class="shadow" (focus)="focusFolderPlan($event)" (closed)="closePlanPanel()"/>
+					}
+				}
+				@if (planPanel() !== 'site') {
+					@if (siteExplanation(); as explanation) {
+						<map-site-card
+							class="shadow"
+							[explanation]="explanation"
+							[saved]="explanationSaved()"
+							[spotBlocker]="planSettings.blocker()"
+							(useSpot)="useSpot()"
+							(removeSpot)="removePin('target')"
+							(closed)="closeSite()"
+						/>
+					}
+				}
+				@if (dock.open()) {
+				<div #planStrip class="map-plan-strip shadow">
+					@if (targets.selectable) {
+						<ng-content select="[mapTarget]"/>
+					} @else if (planSettings.target() !== null) {
+						<div class="strip-label">
+							@if (isFolder()) {
+								<plan-tree-icon kind="folder"/>
+							} @else {
+								<plan-tree-icon [iconHash]="targetIconHash()"/>
+							}
+							<span class="d-flex flex-column" style="min-width: 0">
+								<span class="strip-kind text-secondary">{{ isFolder() ? '文件夹' : '方案' }}</span>
+								<span class="text-truncate">{{ overlays.targetName() }}</span>
+							</span>
+						</div>
+					} @else {
+						<div class="strip-label text-secondary">打开方案后可联动地图工具。</div>
+					}
+					<div class="strip-tools">
+						<div class="btn-group shadow-sm">
+							<!-- A wrapper: a disabled button gets no pointer events, so its tooltip would never show. -->
+							<span class="btn-group" [tooltip]="areaButtonLabel()" placement="top" container="body">
+								<button
+									type="button"
+									class="btn btn-sm btn-dark"
+									[class.active]="planPanel() === 'area' || draw.editing()"
+									[disabled]="areaButtonDisabled()"
+									[attr.aria-label]="areaButtonLabel()"
+									(click)="onAreaButton()"
+								><fa-icon [icon]="faDrawPolygon" [fixedWidth]="true"></fa-icon></button>
+							</span>
+							<button
+								type="button"
+								class="btn btn-sm btn-dark"
+								[class.active]="planPanel() === 'site'"
+								[attr.aria-expanded]="planPanel() === 'site'"
+								tooltip="选址评估" placement="top" container="body"
+								aria-label="选址评估"
+								[disabled]="planSettings.target() === null"
+								(click)="onSiteButton()"
+							><fa-icon [icon]="faIndustry" [fixedWidth]="true"></fa-icon></button>
+							@if (isFolder()) {
+								<button
+									type="button"
+									class="btn btn-sm btn-dark"
+									[class.active]="planPanel() === 'plans'"
+									[attr.aria-expanded]="planPanel() === 'plans'"
+									tooltip="文件夹内方案" placement="top" container="body"
+									aria-label="文件夹内方案"
+									(click)="togglePlanPanel('plans')"
+								><fa-icon [icon]="faFolderTree" [fixedWidth]="true"></fa-icon></button>
+							}
+							<span class="btn-group" [tooltip]="spotLinksLabel()" placement="top" container="body">
+								<button
+									type="button"
+									class="btn btn-sm btn-dark"
+									[class.active]="spotLinks()"
+									[attr.aria-pressed]="spotLinks()"
+									[attr.aria-label]="spotLinksLabel()"
+									[disabled]="!spotLinksAvailable() && !spotLinks()"
+									(click)="toggleSpotLinks()"
+								><fa-icon [icon]="faCircleNodes" [fixedWidth]="true"></fa-icon></button>
+							</span>
+							<span class="btn-group" [tooltip]="usedLabel()" placement="top" container="body">
+								<button
+									type="button"
+									class="btn btn-sm btn-dark"
+									[class.active]="usedOnly()"
+									[attr.aria-pressed]="usedOnly()"
+									[attr.aria-label]="usedLabel()"
+									[disabled]="!usedAvailable() && !usedOnly()"
+									(click)="toggleUsedOnly()"
+								><fa-icon [icon]="faFilter" [fixedWidth]="true"></fa-icon></button>
+							</span>
+						</div>
+						<button
+							type="button"
+							class="btn btn-sm btn-link text-reset ms-auto px-1"
+							tooltip="收起方案工具" placement="top" container="body"
+							aria-label="收起方案工具"
+							[attr.aria-expanded]="true"
+							(click)="hideDock()"
+						><fa-icon [icon]="faCaretDown" [fixedWidth]="true"></fa-icon></button>
+					</div>
+				</div>
+				} @else {
+					<button
+						#planStrip
+						type="button"
+						class="btn btn-sm btn-dark map-plan-toggle shadow"
+						[attr.aria-expanded]="false"
+						(click)="dock.show()"
+					>方案工具 <fa-icon [icon]="faCaretUp"></fa-icon></button>
+				}
+			</div>
+		}
+
+		@if (draw.points(); as points) {
+			<div #drawBar class="map-draw-bar d-flex flex-wrap align-items-center gap-2 px-3 py-2 shadow">
+				<span class="small">
+					@if (points.length < 3) {
+						在地图上点击以放置区域顶点（至少 3 个点）。
+					} @else {
+						点击第一个顶点、双击或按 Enter 完成绘制。
+					}
+				</span>
+				<span class="d-flex gap-2 ms-auto">
+					<button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="points.length === 0" (click)="draw.undo()">撤销</button>
+					<button type="button" class="btn btn-sm btn-outline-secondary" (click)="draw.stop()">取消</button>
+					<button type="button" class="btn btn-sm btn-primary" [disabled]="points.length < 3" (click)="finishDrawing()">完成</button>
+				</span>
+			</div>
+		} @else if (measure.points(); as points) {
+			<div #drawBar class="map-draw-bar d-flex flex-wrap align-items-center gap-2 px-3 py-2 shadow">
+				<span class="small">
+					@if (points.length < 2) {
+						在地图上逐点点击以测量距离。
+					} @else {
+						<strong>{{ measureText() }}</strong>
+						@if (measure.editing()) {
+							· 双击或按 Enter 结束测量
+						}
+					}
+				</span>
+				<span class="d-flex gap-2 ms-auto">
+					@if (measure.editing()) {
+						<button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="points.length === 0" (click)="measure.undo()">撤销</button>
+						<button type="button" class="btn btn-sm btn-primary" (click)="finishMeasuring()">完成</button>
+					} @else {
+						<button type="button" class="btn btn-sm btn-outline-secondary" (click)="measure.stop()">清除</button>
+					}
+				</span>
+			</div>
+		}
+
+		@if (saveDialog(); as dialog) {
+			<load-from-save-dialog
+				[targetName]="dialog.name"
+				[mapOnly]="true"
+				[planBlocker]="planSettings.blocker()"
+				(apply)="applySave($event)"
+				(close)="closeSaveDialog()"
+			/>
+		}
+	}
+	@case ('missing') {
+		<div class="p-3">
+			<info-note>当前游戏版本暂无离线地图数据。</info-note>
+		</div>
+	}
+	@case ('error') {
+		<div class="p-3">
+			<info-note>
+							地图加载失败。
+			<button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="backgrounds.retry()">重试</button>
+			</info-note>
+		</div>
+	}
+	@default {
+		<div class="d-flex align-items-center gap-2 p-3 text-secondary">
+			<span class="spinner-border spinner-border-sm" role="status"></span>正在加载地图…
+		</div>
+	}
+}

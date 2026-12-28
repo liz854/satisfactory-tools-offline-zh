@@ -1,0 +1,26 @@
+@if (missingVersion.slug(); as slug) {
+	<not-found-page [missingVersionSlug]="slug"/>
+} @else if (versionManager.activeVersion() === null && versionManager.versionsUnavailable()) {
+	<div class="container mt-4">
+		<server-unreachable [pageTitle]="true" what="this game version" [retrying]="versionManager.versionsResource.isLoading()" (retry)="versionManager.retry()"/>
+	</div>
+} @else if (data.isLoading()) {
+	<page-loader label="Loading game data…"/>
+} @else if (data.error()) {
+	<div class="container mt-4">
+		@if (connectivity.online()) {
+			<server-unreachable [pageTitle]="true" what="this game version" [retrying]="data.isLoading()" (retry)="data.reload()"/>
+		} @else {
+			<div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+				@if (platform.desktop) {
+					<span class="flex-grow-1">You are offline and this version is not downloaded. Download it in Settings &rarr; Desktop app when you are back online.</span>
+				} @else {
+					<span class="flex-grow-1">当前处于离线状态，恢复网络后才能加载该版本。</span>
+				}
+				<button type="button" class="btn btn-light btn-sm flex-shrink-0" (click)="data.reload()">重试</button>
+			</div>
+		}
+	</div>
+} @else {
+	<router-outlet/>
+}

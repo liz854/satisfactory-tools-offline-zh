@@ -1,0 +1,130 @@
+<div class="p-2">
+	@if (followedParent(); as parent) {
+		<info-note class="mb-2">
+			此子方案规模跟随“{{ parent.name }}”：每当“{{ parent.name }}”重新计算时，这里的速率都会调整为它所需的数值。
+			若要保留自己的独立速率，请在子方案节点的检查器中将规模设为“设定份数”或“整数倍”。
+		</info-note>
+	}
+	<table class="table table-dark table-sm align-middle mb-2 table-stack">
+		<thead>
+			<tr>
+				<th>物品</th>
+				<th style="width: 400px;">目标</th>
+				<th style="width: 36px;"></th>
+			</tr>
+		</thead>
+		<tbody>
+			@for (row of rows; track $index; let i = $index) {
+				<tr>
+					<td class="stack-full">
+						<div class="d-flex align-items-center gap-1">
+							<item-picker
+								class="flex-grow-1 min-w-0"
+								[options]="itemOptions"
+								[value]="row.itemClassName"
+								placeholder="选择物品"
+								(valueChange)="onItemChange(row, $event)"
+							></item-picker>
+							@if (hasCodexPage(row)) {
+								<a
+									class="btn btn-sm btn-link text-secondary px-1 flex-shrink-0 codex-row-link"
+									[codexPanelLink]="'items/' + row.itemClassName"
+									tooltip="在图鉴中查看" container="body" placement="top"
+									aria-label="在图鉴中查看"
+								><fa-icon [icon]="faBook"></fa-icon></a>
+							}
+						</div>
+					</td>
+					<td class="stack-grow">
+						<div class="goal-cell">
+							<select
+								class="form-select form-select-sm bg-dark text-light border-secondary goal-select"
+								[name]="'goal-' + i"
+								aria-label="目标"
+								[ngModel]="modeOf(row)"
+								(ngModelChange)="setMode(row, $event)"
+							>
+								<option value="rate">按目标产量生产</option>
+								<option value="maximise" [disabled]="maximiseDisabled(row)">尽可能多地生产</option>
+							</select>
+							<div class="input-group input-group-sm flex-nowrap goal-amount">
+								@if (modeOf(row) === 'rate') {
+									@if (row.itemClassName === powerTargetClass) {
+										<input
+											numberInput
+											class="form-control form-control-sm bg-dark text-light border-secondary"
+											[name]="'rate-' + i"
+											aria-label="电力"
+											data-rate-input
+											[precision]="followedParent() ? 'amount' : null"
+											[ngModel]="powerRateOf(row)"
+											(ngModelChange)="setPowerRate(row, $event)"
+											min="0"
+										>
+										<select
+											class="form-select bg-dark text-light border-secondary"
+											style="flex: 0 0 auto; width: auto;"
+											[name]="'unit-' + i"
+											aria-label="单位"
+											[ngModel]="row.powerUnit ?? 'MW'"
+											(ngModelChange)="setPowerUnit(row, $event)"
+										>
+											<option value="MW">MW</option>
+											<option value="GW">GW</option>
+											<option value="TW">TW</option>
+										</select>
+									} @else {
+										<input
+											numberInput
+											class="form-control form-control-sm bg-dark text-light border-secondary"
+											[name]="'rate-' + i"
+											aria-label="速率"
+											data-rate-input
+											[precision]="followedParent() ? 'amount' : null"
+											[(ngModel)]="row.ratePerMinute"
+											(ngModelChange)="sync()"
+											min="0"
+											negativeHint="To use up an item you already have, use the Input tab."
+										>
+										<span class="input-group-text bg-dark text-secondary border-secondary">{{ rateUnit(row.itemClassName) }}</span>
+									}
+								} @else {
+									<span
+										class="input-group-text bg-dark text-secondary border-secondary flex-grow-1"
+										[tooltip]="achievedFor(row) === null ? 'Shown after the next calculation' : 'Result of the last calculation'"
+										container="body" placement="bottom"
+									>{{ achievedFor(row) ?? '?' }}</span>
+								}
+							</div>
+						</div>
+					</td>
+					<td>
+						<button
+							class="btn btn-sm btn-row-remove px-2"
+							type="button"
+							aria-label="移除物品"
+							(click)="removeRow(i)"
+						><fa-icon [icon]="faXmark"></fa-icon></button>
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+
+	<button class="btn btn-sm btn-success w-100" type="button" (click)="addRow()">
+		添加物品
+	</button>
+
+	@if (showMapLimitsNote()) {
+		<info-note class="mt-2">
+			仅受全地图节点总量限制。
+			<button class="btn btn-link btn-sm p-0 align-baseline" type="button" (click)="openResources()">设置你的矿石拥有量 →</button>
+		</info-note>
+	}
+
+	@if (showSloopWarning) {
+		<info-note kind="warning" class="mt-2">
+			对设为“尽可能多生产”的物品使用索莫晶体会大幅拖慢计算速度，耗时可能很长。
+		</info-note>
+	}
+</div>

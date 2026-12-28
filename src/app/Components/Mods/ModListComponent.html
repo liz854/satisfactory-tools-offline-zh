@@ -1,0 +1,66 @@
+<page-frame title="Mods">
+	<help-button page-title-extra topic="mods.overview"/>
+	<p class="text-secondary">
+		A mod adds or changes items, recipes and buildings. Add mods to your custom game versions.
+		Anyone can use public mods.
+	</p>
+	<info-note class="mt-2">
+		Want a mod that is not supported yet? The best way is to <a routerLink="/supported-mods">suggest it</a>, so it can be added for everyone.
+		Write mod data by hand here only if the mod is your own or it will not be added.
+	</info-note>
+
+	<div class="card border-secondary mt-3">
+		<div class="card-body py-2 d-flex gap-2 align-items-center flex-wrap">
+			<input
+				type="text"
+				class="form-control form-control-sm bg-dark text-light border-secondary"
+				style="max-width: 320px;"
+				placeholder="New mod name"
+				[(ngModel)]="newName"
+				maxlength="255"
+				(keydown.enter)="create()"
+			/>
+			<button type="button" class="btn btn-sm btn-success" [disabled]="creating" (click)="create()">
+				{{ creating ? 'Creating…' : 'Create mod' }}
+			</button>
+			@if (createError; as message) {
+				<span class="text-danger small selectable">{{ message }}</span>
+			}
+		</div>
+	</div>
+
+	@if (loading) {
+		<p class="text-secondary mt-3">Loading…</p>
+	} @else if (loadError; as message) {
+		<div class="alert alert-danger mt-3">{{ message }}</div>
+	} @else {
+		<h5 class="mt-4">Your mods</h5>
+		<div class="list-group">
+			@for (mod of ownMods; track mod.id) {
+				<a class="list-group-item list-group-item-action d-flex align-items-center gap-2" [routerLink]="['/mods', mod.id]">
+					<span class="flex-grow-1">{{ mod.name }}</span>
+					<span class="badge" [class.bg-info]="mod.public" [class.bg-secondary]="!mod.public">
+						{{ mod.public ? 'Public' : 'Private' }}
+					</span>
+					<span class="text-secondary small">{{ versionCountLabel(mod) }}</span>
+					<span class="text-secondary small">{{ mod.createdAt | date:'mediumDate' }}</span>
+				</a>
+			} @empty {
+				<div class="text-secondary fst-italic p-2">You have no mods yet. Create one above.</div>
+			}
+		</div>
+
+		@if (publicMods.length > 0) {
+			<h5 class="mt-4">Public mods by others</h5>
+			<div class="list-group">
+				@for (mod of publicMods; track mod.id) {
+					<a class="list-group-item list-group-item-action d-flex align-items-center gap-2" [routerLink]="['/mods', mod.id]">
+						<span class="flex-grow-1">{{ mod.name }}</span>
+						<span class="text-secondary small">{{ versionCountLabel(mod) }}</span>
+						<span class="text-secondary small">{{ mod.createdAt | date:'mediumDate' }}</span>
+					</a>
+				}
+			</div>
+		}
+	}
+</page-frame>

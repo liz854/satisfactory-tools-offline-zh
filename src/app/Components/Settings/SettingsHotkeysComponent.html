@@ -1,0 +1,97 @@
+<settings-section [resetCategories]="['hotkeys']" helpTopic="settings.hotkeys" title="快捷键" [icon]="sectionIcon" description="规划器与全站工具的键盘快捷键。">
+	<info-note>
+		点击输入框后按下你想设置的按键。		在文本框中输入文字时，快捷键不会触发。部分按键（如 Ctrl+N、Ctrl+T、Ctrl+W）由浏览器保留，不会传递给本页面。
+	</info-note>
+
+	<div class="hotkey-search">
+		<span class="text-search">
+			<fa-icon [icon]="searchIcon" class="search-icon"></fa-icon>
+			<input
+				type="search"
+				class="form-control form-control-sm bg-dark text-light border-secondary"
+				placeholder="搜索操作……"
+				autocomplete="off"
+				aria-label="按名称搜索操作"
+				[value]="query()"
+				(input)="onQueryInput($event)"
+			/>
+		</span>
+		<span class="search-by-key">
+			或按按键查找：
+			<hotkey-input
+				[binding]="keyQuery()"
+				emptyLabel="请按键"
+				(changed)="setKeyQuery($event)"
+			></hotkey-input>
+			@if (keyQuery()) {
+				<button type="button" class="clear-btn" aria-label="清除按键搜索" (click)="clearKeyQuery()">
+					<fa-icon [icon]="clearIcon"></fa-icon>
+				</button>
+			}
+		</span>
+	</div>
+
+	@if (searching()) {
+		<div class="small text-secondary mb-2">
+			@if (matchCount() === 0) {
+				没有匹配的操作。
+				@if (keyQuery() && query().trim() === '') {
+					该按键当前未被占用。
+				}
+			} @else {
+				显示 {{ totalCount }} 项中的 {{ matchCount() }} 项。
+			}
+			<button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="clearSearch()">显示全部</button>
+		</div>
+	}
+
+	@for (group of groups(); track group.group) {
+		<div class="subsection-title">{{ group.label }}</div>
+		<div class="small text-secondary mb-2">{{ group.description }}</div>
+		@for (definition of group.definitions; track definition.action) {
+			<div class="hotkey-row">
+				<span class="hotkey-label">
+					{{ definition.label }}
+					@if (definition.hint) {
+						<span class="hotkey-hint">{{ definition.hint }}</span>
+					}
+					@if (conflictingWith(definition.action); as clashing) {
+						<span class="hotkey-warning">也与以下操作冲突：{{ clashing }}</span>
+					}
+					@if (isBrowserReserved(definition.action)) {
+						<span class="hotkey-warning">浏览器保留了该按键，网页无法使用，请换一个按键。</span>
+					}
+				</span>
+				<hotkey-input
+					[binding]="binding(definition.action)"
+					[conflict]="isConflicting(definition.action)"
+					(changed)="setBinding(definition.action, $event)"
+				></hotkey-input>
+				<span class="row-actions">
+					<button
+						type="button"
+						title="恢复默认按键"
+						[disabled]="!isChanged(definition)"
+						(click)="reset(definition.action)"
+					>重置</button>
+					<button
+						type="button"
+						title="清除按键"
+						[disabled]="binding(definition.action) === null"
+						(click)="clear(definition.action)"
+					>清除</button>
+				</span>
+			</div>
+		}
+	}
+
+	<div class="mt-3">
+		<span class="small text-secondary">
+			@if (changedCount() === 0) {
+				所有按键均为默认设置。
+			} @else {
+				已修改 {{ changedCount() }} 项。
+			}
+		</span>
+	</div>
+</settings-section>

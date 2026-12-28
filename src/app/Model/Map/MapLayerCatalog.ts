@@ -1,0 +1,155 @@
+import {Injectable} from '@angular/core';
+import {KeyedGroups} from '@src/Model/KeyedGroups';
+import {CollectibleCatalog} from '@src/Model/Map/CollectibleCatalog';
+import {MapCategory} from '@src/Model/Map/MapCategory';
+import {MapCategoryGroup} from '@src/Model/Map/MapCategoryGroup';
+import {MapCategoryPurity} from '@src/Model/Map/MapCategoryPurity';
+import {MapLayer} from '@src/Model/Map/MapLayer';
+import {MapLayerId} from '@src/Model/Map/MapLayerId';
+import {MapMarker} from '@src/Model/Map/MapMarker';
+import {MapMarkerBuilder} from '@src/Model/Map/MapMarkerBuilder';
+import {MapPurity} from '@src/Model/Map/MapPurity';
+import {MapPurityColumn} from '@src/Model/Map/MapPurityColumn';
+
+@Injectable({providedIn: 'root'})
+export class MapLayerCatalog
+{
+
+	public static readonly COLLECTIBLE_LAYERS: ReadonlyArray<MapLayerId> = ['slugs', 'artifacts', 'drives', 'plants', 'items', 'creatures'];
+
+	/** Collectible layers whose markers fall into kinds, so they have a list even before their markers load. */
+	private static readonly LISTED_LAYERS: ReadonlyArray<MapLayerId> = ['slugs', 'artifacts', 'plants', 'creatures'];
+
+	private static readonly LABELS: Record<MapLayerId, string> = {
+		nodes: '资源节点',
+		slugs: '能量蛞蝓',
+		artifacts: '索莫晶体与梅瑟尔球',
+		drives: '坠毁现场（硬盘）',
+		plants: '植物',
+		items: '地面掉落物',
+		creatures: '生物',
+		area: '资源区域',
+		sites: '选址评估',
+		taken: '已占用的资源点',
+		players: '玩家位置',
+		collected: '已收集物品',
+		spots: '工厂选址位置',
+		clusters: '缩小时聚合标记',
+		usedOnly: '仅显示方案所用资源',
+		spotLinks: '到最近节点的连线',
+	};
+
+	private static readonly PURITIES: ReadonlyArray<MapPurity> = ['impure', 'normal', 'pure'];
+
+	public constructor(private readonly builder: MapMarkerBuilder)
+	{
+	}
+
+	public area(nodeCount: number | null): MapLayer
+	{
+		return new MapLayer('area', MapLayerCatalog.LABELS.area, nodeCount, []);
+	}
+
+	public sites(loading: boolean): MapLayer
+	{
+		return new MapLayer('sites', MapLayerCatalog.LABELS.sites, null, [], loading);
+	}
+
+	public taken(count: number): MapLayer
+	{
+		return new MapLayer('taken', MapLayerCatalog.LABELS.taken, count, [], false);
+	}
+
+	public players(count: number): MapLayer
+	{
+		return new MapLayer('players', MapLayerCatalog.LABELS.players, count, [], false);
+	}
+
+	public collected(count: number): MapLayer
+	{
+		return new MapLayer('collected', MapLayerCatalog.LABELS.collected, count, [], false);
+	}
+
+	public spots(count: number): MapLayer
+	{
+		return new MapLayer('spots', MapLayerCatalog.LABELS.spots, count, [], false);
+	}
+
+	public build(nodes: MapMarker[] | null, collectibles: MapMarker[] | null, hasNodes: boolean, hasCollectibles: boolean): MapLayer[]
+	{
+		const layers: MapLayer[] = [];
+		if (hasNodes) {
+			layers.push(this.nodeLayer(nodes));
+		}
+		if (hasCollectibles) {
+			for (const id of MapLayerCatalog.COLLECTIBLE_LAYERS) {
+				const markers = collectibles?.filter(marker => marker.layer === id) ?? null;
+				if (markers !== null && markers.length === 0) {
+					continue;
+				}
+				layers.push(markers === null
+					? new MapLayer(id, MapLayerCatalog.LABELS[id], null, [], true, MapLayerCatalog.LISTED_LAYERS.includes(id))
+					: new MapLayer(id, MapLayerCatalog.LABELS[id], markers.length, this.collectibleGroups(markers)));
+			}
+		}
+		return layers;
+	}
+
+	private nodeLayer(markers: MapMarker[] | null): MapLayer
+	{
+		if (markers === null) {
+			return new MapLayer('nodes', MapLayerCatalog.LABELS.nodes, null, [], true, true);
+		}
+
+		const resources = [...KeyedGroups.group(markers, marker => marker.groupKey)].map(([key, group]) => {
+			const first = group[0];
+			const purities = MapLayerCatalog.PURITIES
+				.map(purity => new MapCategoryPurity(
+					MapMarkerBuilder.nodeCategory(key, purity),
+					purity,
+					this.builder.purityLabel(purity),
+					group.filter(marker => marker.purity === purity).length,
+				))
+				.filter(purity => purity.count > 0);
+			return new MapCategory(key, first.groupLabel, first.color, 'normal', first.iconUrl, group.length, purities.map(purity => purity.id), purities);
+		}).sort((a, b) => {
+			if ((a.key === MapMarkerBuilder.GEYSER) !== (b.key === MapMarkerBuilder.GEYSER)) {
+				return a.key === MapMarkerBuilder.GEYSER ? 1 : -1;
+			}
+			return a.label.localeCompare(b.label);
+		});
+
+		// A world without some purity (all-pure random worlds) gets no column for it.
+		const columns = MapLayerCatalog.PURITIES
+			.map(purity => new MapPurityColumn(
+				purity,
+				this.builder.purityLabel(purity),
+				resources.flatMap(resource => resource.purities.filter(entry => entry.purity === purity).map(entry => entry.id)),
+				markers.filter(marker => marker.purity === purity).length,
+			))
+			.filter(column => column.count > 0);
+
+		return new MapLayer('nodes', MapLayerCatalog.LABELS.nodes, markers.length, [
+			new MapCategoryGroup('资源', resources, columns),
+		]);
+	}
+
+	private collectibleGroups(markers: MapMarker[]): MapCategoryGroup[]
+	{
+		const categories = [...KeyedGroups.group(markers, marker => marker.groupKey)]
+			.map(([key, group]) => {
+				const first = group[0];
+				const collected = group.filter(marker => marker.collected).length;
+				return {section: first.section, category: new MapCategory(key, first.groupLabel, first.color, 'circle', first.iconUrl, group.length, [key], [], collected)};
+			})
+			.sort((a, b) => CollectibleCatalog.CATEGORY_ORDER.indexOf(a.category.key) - CollectibleCatalog.CATEGORY_ORDER.indexOf(b.category.key));
+		if (categories.length < 2) {
+			return [];
+		}
+
+		return CollectibleCatalog.SECTION_ORDER
+			.map(section => new MapCategoryGroup(section === 'Aggressive' ? '攻击性生物' : section === 'Harmless' ? '温和生物' : section, categories.filter(entry => entry.section === section).map(entry => entry.category)))
+			.filter(group => group.categories.length > 0);
+	}
+
+}

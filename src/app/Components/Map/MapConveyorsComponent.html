@@ -1,0 +1,64 @@
+<!-- A wrapper: disabled buttons get no pointer events, so their tooltip would never show. -->
+<div class="btn-group shadow-sm" [tooltip]="planSettings.resourcesBlocker() ?? ''" placement="top" container="body">
+	<!-- container="body": a map in a panel would clip the menus. -->
+	<div class="btn-group" dropdown [dropup]="true" container="body" placement="top left">
+		<button
+			type="button"
+			class="btn btn-sm btn-dark dropdown-toggle"
+			aria-label="采矿机等级" title="采矿机等级：决定地图上每个固体资源点的默认产量（不影响流体）。"
+			[disabled]="planSettings.resourcesBlocker() !== null"
+			dropdownToggle
+		><span class="conveyor-label">采矿机</span> {{ minerMark }} 级</button>
+		<div *dropdownMenu class="dropdown-menu" role="menu">
+			@for (rate of miners; track $index) {
+				<button
+					type="button"
+					class="dropdown-item d-flex justify-content-between gap-3"
+					role="menuitem"
+					[class.active]="minerMark === $index + 1"
+					(click)="setMiner($index + 1)"
+				><span>{{ $index + 1 }} 级</span><span class="opacity-75">{{ rate }}/min（纯净）</span></button>
+			}
+		</div>
+	</div>
+	<div class="btn-group" dropdown [dropup]="true" container="body" placement="top left">
+		<button
+			type="button"
+			class="btn btn-sm btn-dark dropdown-toggle"
+			aria-label="最快传送带" title="最快传送带：限制地图上每个固体资源点的最大外运速率"
+			[disabled]="planSettings.resourcesBlocker() !== null"
+			dropdownToggle
+		><span class="conveyor-label">传送带</span> {{ planSettings.conveyors().beltMark }} 级</button>
+		<div *dropdownMenu class="dropdown-menu" role="menu">
+			@for (rate of belts; track $index) {
+				<button
+					type="button"
+					class="dropdown-item d-flex justify-content-between gap-3"
+					role="menuitem"
+					[class.active]="planSettings.conveyors().beltMark === $index + 1"
+					(click)="setBelt($index + 1)"
+				><span>Mk.{{ $index + 1 }}</span><span class="opacity-75">{{ rate }}/min</span></button>
+			}
+		</div>
+	</div>
+	<div class="btn-group" dropdown [dropup]="true" container="body" placement="top left">
+		<button
+			type="button"
+			class="btn btn-sm btn-dark dropdown-toggle"
+			aria-label="最快管道" title="最快管道：限制地图上每个流体资源点与水井的最大输送速率"
+			[disabled]="planSettings.resourcesBlocker() !== null"
+			dropdownToggle
+		><span class="conveyor-label">管道</span> {{ planSettings.conveyors().pipeMark }} 级</button>
+		<div *dropdownMenu class="dropdown-menu" role="menu">
+			@for (rate of pipes; track $index) {
+				<button
+					type="button"
+					class="dropdown-item d-flex justify-content-between gap-3"
+					role="menuitem"
+					[class.active]="planSettings.conveyors().pipeMark === $index + 1"
+					(click)="setPipe($index + 1)"
+				><span>Mk.{{ $index + 1 }}</span><span class="opacity-75">{{ rate }}/min</span></button>
+			}
+		</div>
+	</div>
+</div>

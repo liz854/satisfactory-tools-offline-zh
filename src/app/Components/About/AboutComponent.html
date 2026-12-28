@@ -1,0 +1,33 @@
+<page-frame class="selectable">
+	<div class="about-hero">
+		<img src="/assets/logo-mark.png" alt="">
+		<div>
+			<h1 class="page-title my-0">关于幸福工厂工具（离线汉化版）</h1>
+			<p class="text-secondary mb-0">Satisfactory 生产规划器、图鉴与交互式地图 · 纯前端本地运行</p>
+		</div>
+	</div>
+
+	<div class="section-title">功能范围</div>
+	<div class="feature-list">
+		@for (feature of features; track feature.title) {
+			<feature-card [feature]="feature" variant="about"/>
+		}
+	</div>
+
+	<div class="section-title">离线版说明</div>
+	<div class="info-box">
+		<ul class="mb-0 ps-3">
+			<li>内置游戏版本 <strong>1.2.5.0</strong>（普通版与 FICSMAS 版）的完整配方、物品、建筑、里程碑与资源节点数据。</li>
+			<li>方案、设置、地图标记与存档收集进度均保存在当前浏览器本地，支持导入/导出 <code>.sft</code> 文件备份。</li>
+			<li>已移除依赖服务器的自定义版本创建、模组上传/目录、旧站分享链接抓取、远端求解与账户相关页面。</li>
+			<li>简体中文实体名与简介参考游戏官方中文文本（通过 th.gl 数据与 Satisfactory Calculator 中文页核对），贴近游戏内叫法。</li>
+		</ul>
+	</div>
+
+	<div class="section-title">致谢与许可</div>
+	<div class="info-box">
+		<p><strong>原项目作者：</strong>greeny（Satisfactory Tools，github.com/greeny）。</p>
+		<p><strong>游戏与素材：</strong>Satisfactory 由 Coffee Stain Studios 制作。游戏图标与官方名称版权归 Coffee Stain Studios 所有，本项目为粉丝工具，与其无官方隶属关系。</p>
+		<p class="mb-0"><strong>许可：</strong>原项目遵循 MIT 开源许可，本离线汉化修改同样基于原许可在本地使用。</p>
+	</div>
+</page-frame>

@@ -1,0 +1,219 @@
+<page-frame title="Create custom version">
+	<help-button page-title-extra topic="versions.custom"/>
+	<p class="text-secondary mb-3">
+		Make your own game version based on a public one.
+	</p>
+
+	<div class="row g-3">
+		<div class="col-12 col-lg-8 d-flex flex-column gap-3">
+
+			<div class="card">
+				<div class="card-header d-flex align-items-center gap-2 py-2">
+					<span class="step-icon"><fa-icon [icon]="faCubes"></fa-icon></span>
+					<span class="fw-semibold">Base version</span>
+				</div>
+				<div class="card-body d-flex flex-column gap-2">
+					<select class="form-select bg-dark text-light border-secondary" [(ngModel)]="baseId" (ngModelChange)="onBaseChanged()">
+						@for (version of baseVersions; track version.id) {
+							<option [ngValue]="version.id">{{ version.name }}</option>
+						}
+					</select>
+				</div>
+			</div>
+
+			<div class="card">
+				<div class="card-header d-flex align-items-center gap-2 py-2">
+					<span class="step-icon"><fa-icon [icon]="faSliders"></fa-icon></span>
+					<span class="fw-semibold">Cost multipliers</span>
+				</div>
+				<div class="card-body d-flex flex-column gap-3">
+					<div>
+						<div class="d-flex justify-content-between align-items-baseline mb-1">
+							<label class="form-label mb-0">Recipe cost</label>
+							<span class="small text-secondary">×{{ recipeCost }}</span>
+						</div>
+						<div class="btn-group btn-group-sm flex-wrap cost-group" role="group" aria-label="Recipe cost">
+							@for (cost of recipeCostOptions; track cost) {
+								<button
+									type="button"
+									class="btn"
+									[class.btn-primary]="recipeCost === cost"
+									[class.btn-outline-secondary]="recipeCost !== cost"
+									(click)="recipeCost = cost"
+								>×{{ cost }}</button>
+							}
+						</div>
+						<div class="form-text">Multiplies the ingredient amounts of every recipe.</div>
+					</div>
+					<div>
+						<div class="d-flex justify-content-between align-items-baseline mb-1">
+							<label class="form-label mb-0">Power cost</label>
+							<span class="small text-secondary">×{{ powerCost }}</span>
+						</div>
+						<div class="btn-group btn-group-sm flex-wrap cost-group" role="group" aria-label="Power cost">
+							@for (cost of powerCostOptions; track cost) {
+								<button
+									type="button"
+									class="btn"
+									[class.btn-primary]="powerCost === cost"
+									[class.btn-outline-secondary]="powerCost !== cost"
+									(click)="powerCost = cost"
+								>×{{ cost }}</button>
+							}
+						</div>
+						<div class="form-text">Multiplies the power use of every machine.</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="card">
+				<div class="card-header d-flex align-items-center gap-2 py-2">
+					<span class="step-icon"><fa-icon [icon]="faPuzzlePiece"></fa-icon></span>
+					<span class="fw-semibold">Mods</span>
+					@if (picked.length > 0) {
+						<span class="badge text-bg-secondary ms-auto">{{ picked.length }}</span>
+					}
+				</div>
+				<div class="card-body d-flex flex-column gap-2">
+					@for (entry of picked; track entry.mod.id) {
+						@let neededBy = neededByLabel(entry);
+						<div class="d-flex align-items-center gap-2">
+							<span class="flex-grow-1 text-truncate">
+								{{ entry.mod.name }}
+								@if (!entry.mod.public) {
+									<span class="badge bg-info ms-1">custom</span>
+								}
+								@if (neededBy) {
+									<span class="d-block small text-secondary text-truncate">Needed by {{ neededBy }}</span>
+								}
+							</span>
+							<select
+								class="form-select form-select-sm bg-dark text-light border-secondary"
+								style="width: 150px; flex: none;"
+								[ngModel]="entry.versionId"
+								(ngModelChange)="changeModVersion(entry, $event)"
+							>
+								@for (version of entry.mod.versions; track version.id) {
+									<option [ngValue]="version.id">{{ version.name }}</option>
+								}
+							</select>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-danger py-0"
+								[title]="neededBy ? 'Needed by ' + neededBy : 'Remove mod'"
+								[disabled]="!!neededBy"
+								(click)="removeMod(entry)"
+							>✕</button>
+						</div>
+					}
+					@for (name of selection.modsWithHiddenDependencies; track name) {
+						<info-note kind="warning">{{ name }} needs a mod you cannot see. Ask its owner to make it public.</info-note>
+					}
+					@if (availableModOptions.length > 0) {
+						<item-picker [options]="availableModOptions" value="" placeholder="+ Add a mod…" (valueChange)="addMod($event)"></item-picker>
+					} @else if (picked.length === 0) {
+						<div class="text-secondary small fst-italic">
+							{{ modsFailed ? 'The mod list could not be loaded. Reload the page to try again.' : 'No mods available.' }}
+						</div>
+					}
+					@if (picked.length === 0) {
+						<div class="d-flex flex-wrap gap-2">
+							<a class="btn btn-sm btn-outline-light" routerLink="/supported-mods">See supported mods</a>
+							<a class="btn btn-sm btn-outline-secondary" routerLink="/supported-mods" fragment="suggest">Suggest one</a>
+						</div>
+					}
+					@if (!auth.isAuthenticated()) {
+						<info-note>
+							Only public mods are shown. <a routerLink="/auth/login" [queryParams]="{returnUrl: '/create-version'}">Sign in</a> to create and use your own.
+						</info-note>
+					}
+				</div>
+			</div>
+
+			<div class="card">
+				<div class="card-header d-flex align-items-center gap-2 py-2">
+					<span class="step-icon"><fa-icon [icon]="faGlobe"></fa-icon></span>
+					<span class="fw-semibold">World resource nodes</span>
+					@if (world.rows.length > 0) {
+						<span class="badge text-bg-secondary ms-auto">{{ world.rows.length }} resources</span>
+					}
+				</div>
+				<version-world-editor class="card-body d-flex flex-column gap-2" [base]="baseVersion"/>
+			</div>
+
+			<div class="card">
+				<div class="card-header d-flex align-items-center gap-2 py-2">
+					<span class="step-icon"><fa-icon [icon]="faTag"></fa-icon></span>
+					<span class="fw-semibold">Name</span>
+					<span class="small text-secondary">optional</span>
+				</div>
+				<div class="card-body">
+					<input
+						type="text"
+						class="form-control bg-dark text-light border-secondary"
+						[(ngModel)]="name"
+						[placeholder]="namePlaceholder"
+						maxlength="100"
+					/>
+				</div>
+			</div>
+
+		</div>
+
+		<div class="col-12 col-lg-4">
+			<div class="card summary-card">
+				<div class="card-header py-2">
+					<span class="fw-semibold">Summary</span>
+				</div>
+				<div class="card-body d-flex flex-column gap-3">
+					<ul class="summary-list">
+						<li><span class="text-secondary">Base</span><span class="value">{{ baseVersion?.name ?? '-' }}</span></li>
+						@if (baseVersion && versionManager.gameVersionRange(baseVersion); as range) {
+							<li><span class="text-secondary">Game versions</span><span class="value">{{ range }}</span></li>
+						}
+						<li><span class="text-secondary">Recipe cost</span><span class="value" [class.text-warning]="recipeCost !== 1">×{{ recipeCost }}</span></li>
+						<li><span class="text-secondary">Power cost</span><span class="value" [class.text-warning]="powerCost !== 1">×{{ powerCost }}</span></li>
+						<li><span class="text-secondary">Mods</span><span class="value" [class.text-warning]="picked.length > 0">{{ picked.length === 0 ? 'None' : picked.length }}</span></li>
+						<li><span class="text-secondary">World</span><span class="value" [class.text-warning]="world.rows.length > 0">{{ world.summary }}</span></li>
+					</ul>
+
+					<div>
+						<div class="small text-secondary mb-1">Will be named</div>
+						<div class="summary-name">{{ name.trim() !== '' ? name.trim() : namePlaceholder }}</div>
+					</div>
+
+					<p class="small text-secondary mb-0">Your plans stay in their own version. This one starts with no plans.</p>
+
+					@if (carriedGame !== null) {
+						<info-note>
+							Then its map opens with your save
+							@if (carriedGame !== '') {
+								&ldquo;{{ carriedGame }}&rdquo;
+							}
+							loaded.
+						</info-note>
+					}
+
+					@if (changes.length === 0) {
+						<info-note kind="warning">Change a multiplier, add a mod or load world nodes. Otherwise it is the same as the base version.</info-note>
+					}
+
+					@if (error; as message) {
+						<div class="alert alert-danger py-2 px-3 mb-0" role="alert">{{ message }}</div>
+					}
+
+					<div class="d-flex flex-column gap-2">
+						<button type="button" class="btn btn-primary" [disabled]="!canCreate" (click)="create()">
+							@if (saving) {
+								<span class="spinner-border spinner-border-sm me-2" role="status"></span>Creating…
+							} @else {
+								Create version
+							}
+						</button>
+						<a routerLink="/" class="btn btn-sm btn-outline-secondary">Cancel</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</page-frame>

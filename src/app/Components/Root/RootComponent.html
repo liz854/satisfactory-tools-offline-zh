@@ -1,0 +1,11 @@
+@if (!pageShown()) {
+    <navbar/>
+    <main class="container-fluid" style="padding-top: var(--navbar-height, 56px);">
+        <page-loader/>
+    </main>
+}
+
+<router-outlet (activate)="onPageShown()"/>
+
+<help-image-viewer/>
+<confirm-dialog/>

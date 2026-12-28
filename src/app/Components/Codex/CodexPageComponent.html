@@ -1,0 +1,9 @@
+<h1 class="visually-hidden">图鉴</h1>
+<div class="container-fluid pt-3">
+	<codex-search-box class="codex-page-search"/>
+</div>
+@if (search.active()) {
+	<codex-search-results/>
+} @else {
+	<codex-browser/>
+}

@@ -1,0 +1,235 @@
+<span class="stats" [class.stats-stale]="failure() && hasGraph()">
+	@switch (statsMode()) {
+		@case ('full') {
+			<ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false, ranges: true}"/>
+		}
+		@case ('plain') {
+			<ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false, ranges: false}"/>
+		}
+		@case ('compact') {
+			<ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: true, ranges: false}"/>
+		}
+		@default {
+			<!-- container="body": the status bar's own box would clip the dropup. -->
+			<span dropdown container="body" placement="top left" [dropup]="true">
+				<button class="summary-toggle" type="button" dropdownToggle aria-label="方案概要" [tooltip]="statsMode() === 'menu' ? '方案概要' : ''" container="body" placement="top">
+					<ng-container *ngTemplateOutlet="summaryToggleTpl; context: {$implicit: statsMode() === 'menu'}"/>
+				</button>
+				<div *dropdownMenu class="dropdown-menu summary-menu">
+					<ng-container *ngTemplateOutlet="summaryRowsTpl"/>
+				</div>
+			</span>
+		}
+	}
+</span>
+
+<span class="right">
+	@if (spot() !== 'none') {
+		<ng-container *ngTemplateOutlet="spotTpl; context: {$implicit: spot() === 'label'}"/>
+	}
+	@if (warningCount() > 0) {
+		<!-- container="body": the status bar's own box would clip the dropup. insideClick keeps it open while the kind chips are used. -->
+		<span dropdown container="body" placement="top right" [dropup]="true" [insideClick]="true" #warnings="bs-dropdown">
+			<button
+				class="warnings-toggle"
+				type="button"
+				dropdownToggle
+				title="方案警告"
+			><fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ warningCount() }}</button>
+			<div *dropdownMenu class="dropdown-menu dropdown-menu-end warnings-menu">
+				<div class="warnings-head">
+					<fa-icon [icon]="faTriangleExclamation"></fa-icon>
+					<span class="warnings-title">方案警告</span>
+					<span class="warnings-total">{{ warningCount() }}</span>
+				</div>
+				@if (warningFilters().length > 1) {
+					<div class="warnings-kinds">
+						<button type="button" class="kind-chip" [class.active]="warningFilter() === null" (click)="clearWarningFilter()">全部 <b>{{ warningCount() }}</b></button>
+						@for (chip of warningFilters(); track chip.kind) {
+							<button
+								type="button"
+								class="kind-chip"
+								[class]="'kind-' + chip.kind"
+								[class.active]="warningFilter() === chip.kind"
+								(click)="selectWarningFilter(chip.kind)"
+							>{{ chip.label }} <b>{{ chip.count }}</b></button>
+						}
+					</div>
+				}
+				<div class="warnings-list">
+					@for (status of visiblePoolWarnings(); track status.item.className) {
+						<div class="warning-group">
+							<div class="group-head">
+								<fa-icon class="group-icon" [icon]="faLayerGroup"></fa-icon>
+								<span class="group-name">共享资源池</span>
+							</div>
+							<div class="warning-row kind-pool">
+								<game-icon class="row-icon" [hash]="status.item.icon" [size]="24"></game-icon>
+								<span class="row-body">
+									<span class="row-title">{{ status.item.name }}<mod-label class="ms-1" [mod]="status.item.mod"/></span>
+									<span class="row-text">{{ poolWarningText(status) }}</span>
+								</span>
+								<span class="row-kind">{{ kindLabel('pool') }}</span>
+							</div>
+						</div>
+					}
+					@if (visiblePoolWarnings().length > 0) {
+						<div class="warnings-hint">请重新计算方案或文件夹以符合共享池限制。</div>
+					}
+					@for (entry of visibleEntries(); track entry.nodeId) {
+						<button class="warning-group group-button" type="button" (click)="focusWarning(entry); warnings.hide()" title="在流程图中定位">
+							<span class="group-head">
+								@if (entry.nodeIcon) {
+									<game-icon [hash]="entry.nodeIcon" [size]="20"></game-icon>
+								} @else {
+									<fa-icon class="group-icon" [icon]="faDiagramProject"></fa-icon>
+								}
+								<span class="group-name">{{ entry.nodeName }}</span>
+								<span class="group-count">{{ entry.details.length }}</span>
+							</span>
+							@for (detail of entry.details; track $index) {
+								<span class="warning-row" [class]="'kind-' + detail.kind">
+									@if (detail.iconHash) {
+										<game-icon class="row-icon" [hash]="detail.iconHash" [size]="24"></game-icon>
+									} @else {
+										<fa-icon class="row-icon row-icon-fa" [icon]="faIndustry"></fa-icon>
+									}
+									<span class="row-body">
+										<span class="row-title">{{ detail.title }}</span>
+										<span class="row-text">{{ detail.text }}</span>
+									</span>
+									<span class="row-kind">{{ kindLabel(detail.kind) }}</span>
+								</span>
+							}
+						</button>
+					}
+				</div>
+			</div>
+		</span>
+	}
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: shortState()}"/>
+</span>
+
+<!-- Invisible natural-width copies of each step; the bar picks the fullest one that fits. -->
+<span class="measure" #measureFull aria-hidden="true"><ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false, ranges: true, measuring: true}"/></span>
+<span class="measure" #measurePlain aria-hidden="true"><ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: false, ranges: false, measuring: true}"/></span>
+<span class="measure" #measureCompact aria-hidden="true"><ng-container *ngTemplateOutlet="statsTpl; context: {$implicit: true, ranges: false, measuring: true}"/></span>
+<span class="measure" #measureSummary aria-hidden="true"><span class="summary-toggle"><ng-container *ngTemplateOutlet="summaryToggleTpl; context: {$implicit: false}"/></span></span>
+<span class="measure" #measureMenu aria-hidden="true"><span class="summary-toggle"><ng-container *ngTemplateOutlet="summaryToggleTpl; context: {$implicit: true}"/></span></span>
+<span class="measure right-measure" #measureRightFull aria-hidden="true">
+	<ng-container *ngTemplateOutlet="spotTpl; context: {$implicit: true}"/>
+	@if (warningCount() > 0) {<span class="warnings-toggle"><fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ warningCount() }}</span>}
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: false}"/>
+</span>
+<span class="measure right-measure" #measureRightIcon aria-hidden="true">
+	<ng-container *ngTemplateOutlet="spotTpl; context: {$implicit: false}"/>
+	@if (warningCount() > 0) {<span class="warnings-toggle"><fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ warningCount() }}</span>}
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: false}"/>
+</span>
+<span class="measure right-measure" #measureRightMin aria-hidden="true">
+	<ng-container *ngTemplateOutlet="spotTpl; context: {$implicit: false}"/>
+	@if (warningCount() > 0) {<span class="warnings-toggle"><fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ warningCount() }}</span>}
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: true}"/>
+</span>
+<span class="measure right-measure" #measureRightNone aria-hidden="true">
+	@if (warningCount() > 0) {<span class="warnings-toggle"><fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ warningCount() }}</span>}
+	<ng-container *ngTemplateOutlet="stateTpl; context: {$implicit: true}"/>
+</span>
+
+<ng-template #statsTpl let-compact let-ranges="ranges" let-measuring="measuring">
+	@if (failure() && hasGraph()) {
+		<span class="stat last-result" tooltip="上次计算失败。 上次计算未成功，当前显示的是上一次有效计算的结果。" container="body" placement="top">（上次有效结果）</span>
+	}
+	<button class="stat stat-button" type="button" [attr.tabindex]="measuring ? -1 : null" [attr.aria-label]="'Power ' + powerText() + ', show power in Results'" [tooltip]="powerTooltip()" container="body" placement="top" (click)="openResults('power')">@if (compact) {<fa-icon class="stat-icon" [icon]="faBolt"></fa-icon>} @else {<span class="lbl">耗电 </span>}<b>{{ powerText() }}</b>@if (ranges && powerRangeText()) {<small class="range">{{ powerRangeText() }}</small>}</button>
+	@if (hasProduction()) {
+		<button class="stat stat-button" type="button" [attr.tabindex]="measuring ? -1 : null" [attr.aria-label]="'Production ' + productionText() + ', show power in Results'" tooltip="发电功率。在“计算结果”中查看电力" container="body" placement="top" (click)="openResults('power')">{{ compact ? '发电' : '发电量' }} <b class="production">{{ productionText() }}</b></button>
+		<button class="stat stat-button" type="button" [attr.tabindex]="measuring ? -1 : null" [attr.aria-label]="'Net ' + netText() + ', show power in Results'" [tooltip]="'发电减去耗电' + (netRangeText() ? ', varies ' + netRangeText() : '') + '。在“计算结果”中查看电力'" container="body" placement="top" (click)="openResults('power')">净余 <b [class.production]="netIsSurplus()" [class.deficit]="!netIsSurplus()">{{ netText() }}</b>@if (ranges && netRangeText()) {<small class="range">{{ netRangeText() }}</small>}</button>
+	}
+	@if (subplanBuilds() > 1) {
+		<span class="stat" [tooltip]="subplanBuildsText()" container="body" placement="top">@if (compact) {<fa-icon class="stat-icon" [icon]="faLayerGroup"></fa-icon>} @else {<span class="lbl">建造次数 </span>}<b>{{ subplanBuilds() }}×</b></span>
+	}
+	<button class="stat stat-button" type="button" [attr.tabindex]="measuring ? -1 : null" [attr.aria-label]="'Buildings ' + rateFormatter.amount(buildings()) + ', show the build cost in Results'" [tooltip]="buildingsTooltip()" container="body" placement="top" (click)="openResults('build-cost')">@if (compact) {<fa-icon class="stat-icon" [icon]="faIndustry"></fa-icon>} @else {<span class="lbl">建筑 </span>}<b>{{ rateFormatter.amount(buildings()) }}</b>@if (ranges && builtBuildings() > 0) {<small class="range">{{ rateFormatter.amount(builtBuildings()) }} 已完成</small>}</button>
+	@if (!compact || sloops() > 0) {
+		<span class="stat" [class.zero]="sloops() === 0" tooltip="索莫晶体" container="body" placement="top"><game-icon [hash]="sloopIcon()" [size]="16" alt="索莫晶体"></game-icon> <b>{{ sloops() }}</b></span>
+	}
+	@if (!compact || shards() > 0) {
+		<span class="stat" [class.zero]="shards() === 0" tooltip="能量碎片" container="body" placement="top"><game-icon [hash]="shardIcon()" [size]="16" alt="能量碎片"></game-icon> <b>{{ shards() }}</b></span>
+	}
+</ng-template>
+
+<ng-template #summaryToggleTpl let-iconOnly>
+	@if (iconOnly) {
+		<fa-icon [icon]="faChartSimple"></fa-icon>
+	} @else {
+		<fa-icon class="stat-icon" [icon]="faBolt"></fa-icon><b>{{ powerText() }}</b>
+	}
+	<fa-icon class="caret" [icon]="faCaretUp"></fa-icon>
+</ng-template>
+
+<ng-template #summaryRowsTpl>
+	<div class="summary-head">方案概要</div>
+	<table class="summary-table">
+		<tbody>
+			<tr><th>耗电量</th><td><b>{{ powerText() }}</b>@if (powerRangeText()) {<small class="range">{{ powerRangeText() }}</small>}</td></tr>
+			@if (hasProduction()) {
+				<tr><th>发电功率</th><td><b class="production">{{ productionText() }}</b></td></tr>
+				<tr><th>净余</th><td><b [class.production]="netIsSurplus()" [class.deficit]="!netIsSurplus()">{{ netText() }}</b>@if (netRangeText()) {<small class="range">{{ netRangeText() }}</small>}</td></tr>
+			}
+			@if (subplanBuilds() > 1) {
+				<tr><th>建造次数</th><td><b>{{ subplanBuilds() }}×</b><small class="range">{{ subplanBuildsText() }}</small></td></tr>
+			}
+			<tr><th>建筑数量</th><td><b>{{ rateFormatter.amount(buildings()) }}</b>@if (builtBuildings() > 0) {<small class="range">{{ rateFormatter.amount(builtBuildings()) }} 已完成</small>}</td></tr>
+			<tr><th>索莫晶体</th><td><b>{{ sloops() }}</b></td></tr>
+			<tr><th>能量碎片</th><td><b>{{ shards() }}</b></td></tr>
+		</tbody>
+	</table>
+	<div class="summary-links">
+		<button class="dropdown-item" type="button" (click)="openResults('power')">在结果中查看电力</button>
+		<button class="dropdown-item" type="button" (click)="openResults('build-cost')">在结果中查看建造成本</button>
+	</div>
+</ng-template>
+
+<ng-template #spotTpl let-label>
+	@if (mapAvailable() && hasGraph()) {
+		<button
+			class="spot-toggle"
+			type="button"
+			tooltip="打开地图，查看此工厂附近资源分布热力图" container="body" placement="top"
+			(click)="openFactorySites()"
+		><fa-icon [icon]="faMapLocationDot"></fa-icon>@if (label) {<span> 选址</span>}</button>
+	}
+</ng-template>
+
+<!-- container="body" keeps the tooltip out of the bar's overflow: hidden box. -->
+<ng-template #stateTpl let-short>
+	<span class="state-wrap" role="status" aria-atomic="true">
+		@if (actions.isCalculating()) {
+			<span class="state state-busy" [tooltip]="busyLabel()" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ busyLabel() }}</span></span>
+			<button class="state-cancel" type="button" (click)="actions.requestCancel()" [tooltip]="'取消计算（Esc）'" container="body" placement="top" aria-label="取消计算"><fa-icon [icon]="faXmark"></fa-icon>@if (!short) {<span> 取消</span>}</button>
+		} @else if (preparing()) {
+			<span class="state state-busy" tooltip="正在加载本地绘图与求解模块（仅需加载一次）。" container="body" placement="top"><span class="dot"></span><span class="state-text">正在初始化计算器……</span></span>
+		} @else if (failure()) {
+			<!-- container="body": the status bar's own box would clip the dropup. -->
+			<span dropdown container="body" placement="top right" [dropup]="true" [insideClick]="true">
+				<button class="state state-error state-button" type="button" dropdownToggle aria-label="无解，查看原因"><span class="dot"></span><span class="state-text">{{ short ? '无解' : '无解 · 查看原因' }}</span></button>
+				<div *dropdownMenu class="dropdown-menu dropdown-menu-end failure-menu">
+					<calculation-state-banner/>
+				</div>
+			</span>
+		} @else if (actions.solveError(); as error) {
+			<span class="state state-error" [tooltip]="actions.solveErrorDetail() ?? error" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? '计算失败' : error }}</span></span>
+		} @else if (hasGraph() && recalculationNeeded()) {
+			<span class="state state-modified" tooltip="自上次计算后生产目标或设置已改变，请重新计算。" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? '已过期' : '已过期 · 请重新计算' }}</span></span>
+		} @else if (hasGraph() && automaticPaused()) {
+			<span class="state state-modified" tooltip="已手动编辑流程图，自动计算已暂停。点击“计算”重新生成，锁定节点会被保留。" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? '已暂停' : '手动编辑 · 自动计算已暂停' }}</span></span>
+		} @else if (hasGraph() && graphDirty()) {
+			<span class="state state-modified" tooltip="已计算 · 手动编辑过" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? '已编辑' : '已计算 · 手动编辑过' }}</span></span>
+		} @else if (hasGraph() && poolWarnings().length > 0) {
+			<span class="state state-error" tooltip="文件夹中的其他方案占用了本方案所需的原始资源。" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? '超限' : '超出共享上限 · 请重算' }}</span></span>
+		} @else if (hasGraph()) {
+			<span class="state state-solved" tooltip="已计算 · 结果最新" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? '最新' : '已计算 · 结果最新' }}</span></span>
+		} @else {
+			<span class="state state-idle" tooltip="尚未计算" container="body" placement="top"><span class="dot"></span><span class="state-text">{{ short ? '未计算' : '尚未计算' }}</span></span>
+		}
+	</span>
+</ng-template>

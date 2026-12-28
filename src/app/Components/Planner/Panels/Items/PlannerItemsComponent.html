@@ -1,0 +1,76 @@
+<div class="p-2 d-flex flex-column gap-2">
+
+	@if (!hasRows()) {
+		<plan-result-hint subject="its item flows" [folderView]="isFolderView()"/>
+	} @else {
+		<input
+			type="search"
+			class="form-control form-control-sm bg-dark text-light border-secondary"
+			placeholder="按物品或生产者/消费者筛选…"
+			[value]="searchTerm()"
+			(input)="setSearchTerm($any($event.target).value)"
+		/>
+
+		<table class="table table-dark table-sm table-hover align-middle mb-0 table-stack-sm">
+			<thead>
+				<tr>
+					<th>物品</th>
+					<th class="text-end" style="width: 105px;">产出</th>
+					<th class="text-end" style="width: 105px;">已用</th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (row of rows(); track row.item.className) {
+					<tr (click)="toggle(row)" style="cursor: pointer;">
+						<td class="stack-full">
+							<div class="d-flex align-items-center gap-1">
+								<fa-icon
+									[icon]="isExpanded(row) ? faChevronDown : faChevronRight"
+									[fixedWidth]="true"
+									class="text-secondary"
+								></fa-icon>
+								<game-icon [hash]="row.item.icon" [size]="20"></game-icon>
+								<span>{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/></span>
+								<built-mark [built]="row.builtAmount" [total]="row.totalSources + row.totalTargets" [share]="true"></built-mark>
+								<go-to-node class="ms-auto" [nodeIds]="row.nodeIds"></go-to-node>
+							</div>
+						</td>
+						<td class="text-end text-success" data-label="产出">{{ rateFormatter.amount(row.totalSources) }}<wbr>{{ unitText(row.item) }}</td>
+						<td class="text-end text-info" data-label="已用">{{ rateFormatter.amount(row.totalTargets) }}<wbr>{{ unitText(row.item) }}</td>
+					</tr>
+					@if (isExpanded(row)) {
+						@for (flow of row.sources; track flow.key) {
+							<tr class="stack-sub">
+								<td class="ps-4 stack-grow">
+									<div class="d-flex align-items-center gap-1">
+										<span class="flex-grow-1">{{ flow.name }}<mod-label class="ms-1" [of]="flow.className"/></span>
+										<built-mark [built]="flow.builtAmount" [total]="flow.amount" [share]="true"></built-mark>
+										<go-to-node [nodeIds]="flow.nodeIds"></go-to-node>
+									</div>
+								</td>
+								<td class="text-end text-secondary">{{ rateFormatter.amount(flow.amount) }}<wbr>{{ unitText(row.item) }}</td>
+								<td></td>
+							</tr>
+						}
+						@for (flow of row.targets; track flow.key) {
+							<tr class="stack-sub">
+								<td class="ps-4 stack-grow">
+									<div class="d-flex align-items-center gap-1">
+										<span class="flex-grow-1">{{ flow.name }}<mod-label class="ms-1" [of]="flow.className"/></span>
+										<built-mark [built]="flow.builtAmount" [total]="flow.amount" [share]="true"></built-mark>
+										<go-to-node [nodeIds]="flow.nodeIds"></go-to-node>
+									</div>
+								</td>
+								<td></td>
+								<td class="text-end text-secondary">{{ rateFormatter.amount(flow.amount) }}<wbr>{{ unitText(row.item) }}</td>
+							</tr>
+						}
+					}
+				} @empty {
+					<tr><td colspan="3" class="text-secondary fst-italic">没有符合筛选条件的项目。</td></tr>
+				}
+			</tbody>
+		</table>
+	}
+
+</div>

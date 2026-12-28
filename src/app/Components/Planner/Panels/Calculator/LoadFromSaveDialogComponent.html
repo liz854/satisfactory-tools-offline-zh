@@ -1,0 +1,249 @@
+<app-modal (dismiss)="close.emit()">
+	<div class="save-dialog card">
+		<div class="card-header d-flex align-items-center gap-2">
+			<span class="fw-semibold flex-grow-1 text-truncate">{{ showsTierTab() ? '按游戏进度设置' : '从本地存档导入' }}</span>
+			<button type="button" class="btn-close" aria-label="关闭" (click)="close.emit()"></button>
+		</div>
+		@if (showsTierTab()) {
+			<ul class="nav nav-tabs progress-tabs px-2 pt-2">
+				<li class="nav-item">
+					<button type="button" class="nav-link" [class.active]="tab() === 'save'" (click)="setTab('save')">从存档文件导入</button>
+				</li>
+				<li class="nav-item">
+					<button type="button" class="nav-link" [class.active]="tab() === 'tier'" (click)="setTab('tier')">按里程碑阶级选择</button>
+				</li>
+			</ul>
+		}
+		@if (tab() === 'tier') {
+			<div class="card-body d-flex flex-column gap-2">
+				<info-note>
+									启用所选阶级及以下里程碑解锁的配方、机器与燃料。
+				“{{ targetName }}”原有的解锁设置将被替换，之后仍可逐项勾选调整。
+				</info-note>
+				<div class="fw-semibold">我已推进到</div>
+				<div class="d-flex flex-wrap gap-1" role="radiogroup" aria-label="里程碑阶级">
+					@for (option of tiers(); track option) {
+						<button
+							type="button"
+							class="btn btn-sm tier-option"
+							role="radio"
+							[attr.aria-checked]="tier() === option"
+							[class.btn-primary]="tier() === option"
+							[class.btn-outline-secondary]="tier() !== option"
+							(click)="setTier(option)"
+						>第 {{ option }} 阶</button>
+					}
+				</div>
+				@if (tierResult(); as mapped) {
+					<div>
+											第 {{ tier() }} 阶：启用配方 {{ mapped.summary.recipesEnabled }}/{{ mapped.summary.recipesTotal }}，
+					机器 {{ mapped.summary.machinesEnabled }}/{{ mapped.summary.machinesTotal }}，
+					发电设备 {{ mapped.summary.generatorsEnabled }}/{{ mapped.summary.generatorsTotal }}。
+					</div>
+				}
+				<div class="small text-secondary">
+					MAM 研究配方在对应机器可建造且原料可生产时自动启用；AWESOME 商店购买的配方不包含在内。
+				</div>
+				<div class="small">
+					替代配方的勾选状态保持不变。
+					<button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="openRecipesTab()">前往“配方”标签页勾选已解锁的替代配方</button>
+				</div>
+				@if (planBlocker; as blocker) {
+					<div class="text-secondary small">{{ blocker }}</div>
+				}
+			</div>
+		} @else {
+		<div class="card-body d-flex flex-column gap-2">
+			<info-note>
+							选择《幸福工厂》本地存档文件（.sav）。文件仅在浏览器本地解析，不会上传到任何服务器。
+			@if (targetName !== null) {
+				勾选的解锁项将替换“{{ targetName }}”的对应设置。
+			}
+			地图相关标记将应用到当前版本下所有方案共用的游戏地图数据中。
+			</info-note>
+
+			<input #fileInput type="file" accept=".sav" class="d-none" (change)="onFilePicked($event)"/>
+			@if (fileName(); as name) {
+				<div class="file-row">
+					<span class="file-name">
+						文件：<strong>{{ name }}</strong>
+						@if (state() === 'ready') {
+							<fa-icon [icon]="faCircleCheck" class="text-success ms-1" aria-label="读取成功"></fa-icon>
+						} @else if (state() === 'error') {
+							<fa-icon [icon]="faTriangleExclamation" class="text-danger ms-1" aria-label="读取失败"></fa-icon>
+						}
+					</span>
+					@if (state() !== 'parsing') {
+						<button type="button" class="btn btn-sm btn-outline-secondary py-0" (click)="fileInput.click()">重新选择文件</button>
+					}
+				</div>
+				@if (release(); as saved) {
+					<div class="small text-secondary">存档游戏版本：{{ saved }}</div>
+				}
+			} @else {
+				<button type="button" class="btn btn-primary align-self-start" (click)="fileInput.click()">选择存档文件…</button>
+			}
+
+			@switch (state()) {
+				@case ('idle') {
+					<ng-container *ngTemplateOutlet="folders"/>
+				}
+				@case ('parsing') {
+					<div class="d-flex flex-column gap-1 py-1">
+						<span>正在解析存档… {{ progressPercent() }}&nbsp;%</span>
+						<div class="progress parse-progress" role="progressbar" aria-label="正在解析存档" [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100">
+							<div class="progress-bar" [style.width.%]="progressPercent()"></div>
+						</div>
+						<span class="small text-secondary">大型存档可能需要几十秒，请稍候。</span>
+					</div>
+				}
+				@case ('ready') {
+					@if (oldSave()) {
+						<div class="text-warning small">
+							<fa-icon [icon]="faTriangleExclamation"></fa-icon>
+							该存档来自 1.0 之前的版本。部分资源点、物品与配方名称已变动，可能有部分内容无法匹配。
+						</div>
+					}
+					@if (result(); as mapped) {
+						@if (mapped.summary.sessionName) {
+							<div>存档名称：<strong>{{ mapped.summary.sessionName }}</strong></div>
+						}
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="load-save-machines" [(ngModel)]="loadMachines" [disabled]="!canLoadUnlocks()"/>
+							<label class="form-check-label" for="load-save-machines">
+								机器 —— 启用 {{ mapped.summary.machinesEnabled }}/{{ mapped.summary.machinesTotal }}
+							</label>
+						</div>
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="load-save-recipes" [(ngModel)]="loadRecipes" [disabled]="!canLoadUnlocks()"/>
+							<label class="form-check-label" for="load-save-recipes">
+								配方 —— 启用 {{ mapped.summary.recipesEnabled }}/{{ mapped.summary.recipesTotal }}
+							</label>
+						</div>
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="load-save-generators" [(ngModel)]="loadGenerators" [disabled]="!canLoadUnlocks()"/>
+							<label class="form-check-label" for="load-save-generators">
+								发电设备 —— 启用 {{ mapped.summary.generatorsEnabled }}/{{ mapped.summary.generatorsTotal }}
+							</label>
+						</div>
+						@if (targetName === null) {
+							<div class="text-secondary small">打开方案或文件夹后，可同时导入其解锁设置。</div>
+						} @else if (planBlocker; as blocker) {
+							<div class="text-secondary small">{{ blocker }}</div>
+						}
+						@if (mapped.summary.unknownEntries > 0) {
+							<div class="text-warning small">
+								<fa-icon [icon]="faTriangleExclamation"></fa-icon>
+															{{ mapped.summary.unknownEntries }} 项解锁内容在当前游戏版本中不存在，已跳过。
+							它们通常来自模组或更高版本游戏。
+							</div>
+						}
+					}
+					@if (hasMap() && world(); as saveWorld) {
+						<div class="fw-semibold mt-2">地图</div>
+						@if (saveWorld.sameWorld === false) {
+							<info-note kind="warning">
+															该存档的世界生成设置为：{{ saveWorldLabel() }}；当前版本为：{{ versionWorldLabel() }}。
+							地图上的节点与纯度分布可能与你的游戏不同，方案本身不受影响。
+								@if (matchingVersion(); as version) {
+									<div class="d-flex flex-wrap gap-2 mt-2">
+										<button type="button" class="btn btn-sm btn-primary" (click)="openMatchingVersion(version)">导入到“{{ version.name }}”版本</button>
+									</div>
+									<div class="small mt-1">该版本与此存档的世界设置一致，导入后会自动打开其地图。</div>
+								} @else if (canCreateVersion()) {
+									<div class="d-flex flex-wrap gap-2 mt-2">
+										<button type="button" class="btn btn-sm btn-primary" (click)="createVersion()">用此世界创建独立版本</button>
+									</div>
+									<div class="small mt-1">创建后会自动打开该版本的地图并载入你的存档。</div>
+								}
+							</info-note>
+						}
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="load-save-taken" [(ngModel)]="loadTakenNodes"/>
+							<label class="form-check-label" for="load-save-taken">
+								已占用资源点 —— {{ saveWorld.takenNodes.length }} 个已放置采集设备
+								<span class="d-block small text-secondary">选址评估与资源上限计算可排除这些已占用节点。</span>
+							</label>
+						</div>
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="load-save-collected" [(ngModel)]="loadCollected"/>
+							<label class="form-check-label" for="load-save-collected">
+								已收集物品 —— 已拾取或搜刮 {{ saveWorld.collected.length }} 处
+							</label>
+						</div>
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="load-save-players" [(ngModel)]="loadPlayers"/>
+							<label class="form-check-label" for="load-save-players">
+								玩家位置 —— 地图上有 {{ saveWorld.players.length }} 名玩家
+							</label>
+						</div>
+						@if (continuedGame(); as game) {
+							<div class="text-secondary small">将更新你的游戏记录“{{ gameLabels.name(game) }}”，在地图上手动做的标记会保留。</div>
+						} @else if (otherGame(); as game) {
+							<div class="small mt-1">这与地图当前显示的游戏“{{ gameLabels.name(game) }}”不是同一存档。</div>
+							<div class="form-check">
+								<input class="form-check-input" type="radio" name="load-save-game" id="load-save-replace" value="replace" [(ngModel)]="gameChoice"/>
+								<label class="form-check-label" for="load-save-replace">替换当前游戏记录</label>
+							</div>
+							<div class="form-check">
+								<input class="form-check-input" type="radio" name="load-save-game" id="load-save-new" value="new" [(ngModel)]="gameChoice"/>
+								<label class="form-check-label" for="load-save-new">
+									两者都保留
+									<span class="d-block small text-secondary">地图菜单中将提供切换开关。</span>
+								</label>
+							</div>
+						}
+						@if (saveWorld.unplacedNodes > 0) {
+							<div class="text-warning small">
+								<fa-icon [icon]="faTriangleExclamation"></fa-icon>
+															有 {{ saveWorld.unplacedNodes }} 台采集设备所在的位置在当前版本地图数据中不存在。
+							它们可能来自旧版游戏或模组节点。
+							</div>
+						}
+					}
+				}
+				@case ('error') {
+					<div class="alert alert-danger mb-0 py-2">{{ error() }}</div>
+					<ng-container *ngTemplateOutlet="folders"/>
+				}
+			}
+		</div>
+		}
+		<div class="card-footer d-flex justify-content-end gap-2">
+			<button type="button" class="btn btn-sm btn-outline-secondary" (click)="close.emit()">取消</button>
+			<button
+				type="button"
+				class="btn btn-sm"
+				[class.btn-primary]="!otherWorld()"
+				[class.btn-outline-warning]="otherWorld()"
+				[disabled]="!canApply()"
+				(click)="applySettings()"
+			>{{ applyLabel() }}</button>
+		</div>
+	</div>
+</app-modal>
+
+<ng-template #folders>
+	@for (hint of folderHints.slice(0, 1); track hint.system) {
+		<ng-container *ngTemplateOutlet="folder; context: {$implicit: hint, first: true}"/>
+	}
+	<details class="folder-other small">
+		<summary class="text-secondary">其他操作系统的存档目录</summary>
+		@for (hint of folderHints.slice(1); track hint.system) {
+			<ng-container *ngTemplateOutlet="folder; context: {$implicit: hint, first: false}"/>
+		}
+	</details>
+</ng-template>
+
+<ng-template #folder let-hint let-first="first">
+	<div class="form-text mt-1">
+		<span>{{ first ? '存档默认目录：' : hint.label + '：' }}</span>
+		<code class="folder-path selectable my-1">{{ hint.path }}</code>
+		<span class="d-flex flex-wrap align-items-center gap-2">
+			<button type="button" class="btn btn-sm py-0 px-2" [class.btn-outline-secondary]="copiedPath() !== hint.path" [class.btn-outline-success]="copiedPath() === hint.path" (click)="copySaveFolder(hint)">
+				<fa-icon [icon]="copiedPath() === hint.path ? faCheck : faCopy"></fa-icon> {{ copiedPath() === hint.path ? '已复制' : '复制路径' }}
+			</button>
+			<span>{{ hint.howTo }}</span>
+		</span>
+	</div>
+</ng-template>

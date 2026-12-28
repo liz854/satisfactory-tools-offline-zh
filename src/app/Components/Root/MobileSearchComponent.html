@@ -1,0 +1,46 @@
+@if (visible) {
+	<div class="search-screen" hotkeyBlock>
+		<div class="search-bar d-flex align-items-center gap-2">
+			<div class="position-relative flex-grow-1">
+				<input
+					#searchInput
+					class="form-control"
+					type="search"
+					placeholder="搜索物品、方案、页面、设置……"
+					aria-label="全局搜索"
+					autocomplete="off"
+					[value]="state.query()"
+					(input)="onInput($event)"
+					(keydown)="onKeydown($event)"
+				/>
+			</div>
+			<button type="button" class="btn btn-sm text-white flex-shrink-0" aria-label="关闭搜索" (click)="hide()">
+				<fa-icon [icon]="faXmark" size="lg"></fa-icon>
+			</button>
+		</div>
+		<!-- fitViewport: with the on-screen keyboard up the window keeps its height and the list would run on underneath it. -->
+		<div class="search-results" fitViewport [fitViewportReserve]="60" [fitViewportMin]="200" [fitViewportMax]="4000">
+			<search-status class="d-block pt-1" [state]="state"/>
+			@if (state.tooShort()) {
+				<div class="text-center text-muted py-5 px-3">
+					<fa-icon [icon]="faMagnifyingGlass" size="2x" class="d-block mb-3 opacity-50"></fa-icon>
+					搜索你的方案、物品、配方、建筑、页面、设置和帮助文章。
+				</div>
+			} @else if (state.results().length === 0) {
+				@if (!state.loadingVersionData()) {
+					<div class="text-center text-muted py-5 px-3">没有找到“{{ state.query() }}”的相关结果</div>
+				}
+			} @else {
+				<search-result-list
+					class="py-1"
+					[results]="state.results()"
+					[active]="state.activeResult()"
+					[large]="true"
+					(highlight)="state.setActiveResult($event)"
+					(select)="open($event)"
+					(openInNewTab)="openInNewTab($event)"
+				/>
+			}
+		</div>
+	</div>
+}

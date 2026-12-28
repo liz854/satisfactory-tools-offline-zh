@@ -1,0 +1,40 @@
+@if (!readOnly()) {
+	<calculation-state-banner variant="panel"/>
+}
+@if (readOnly()) {
+	<div class="px-2 pt-2">
+		<info-note>{{ readOnlyNote() }}</info-note>
+	</div>
+}
+@if (selectedEdge(); as edge) {
+	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly() || failed()">
+		<edge-editor [edge]="edge"></edge-editor>
+	</fieldset>
+} @else if (selectedNodes().length === 0) {
+	<div class="p-2">
+		<info-note>点击画布中的节点或连线以查看详情。</info-note>
+	</div>
+} @else if (selectedNodes().length > 1) {
+	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly() || failed()">
+		<multi-node-editor [nodes]="selectedNodes()"/>
+	</fieldset>
+} @else if (singleRecipeNode(); as node) {
+	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly() || failed()">
+		<recipe-node-editor [node]="node"></recipe-node-editor>
+	</fieldset>
+} @else if (singleSubplanNode(); as node) {
+	<!-- No disabled fieldset here: a read-only plan's subplans can still be opened, so the editor disables just its own fields. -->
+	<subplan-node-editor [node]="node" [readOnly]="readOnly()"></subplan-node-editor>
+} @else if (singleAmountNode(); as node) {
+	<fieldset class="border-0 p-0 m-0" [disabled]="readOnly() || failed()">
+		<amount-node-editor [node]="node"></amount-node-editor>
+	</fieldset>
+} @else if (isAugmenterNode()) {
+	<div class="p-2">
+		<info-note>外星能量增幅器在“生产请求”面板的“发电设备”标签页中设置。</info-note>
+	</div>
+} @else {
+	<div class="p-2">
+		<info-note>此类节点暂不支持编辑。</info-note>
+	</div>
+}

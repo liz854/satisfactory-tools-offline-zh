@@ -1,0 +1,23 @@
+<app-modal (dismiss)="close()">
+	<div class="link-dialog card">
+		<div class="card-header d-flex align-items-center gap-2">
+			<fa-icon [icon]="faLinkSlash" class="opacity-75"></fa-icon>
+			<span class="fw-semibold flex-grow-1">This link does not open a plan</span>
+			<button type="button" class="btn-close" aria-label="关闭" (click)="close()"></button>
+		</div>
+		<div class="card-body">
+			<p class="mb-2">You cannot open the plan behind this link. This can happen when:</p>
+			<ul class="mb-2">
+				<li>the plan is saved only on their device,</li>
+				<li>its owner closed the plan off to other people, or</li>
+				<li>the plan was deleted.</li>
+			</ul>
+			<p class="mb-0 text-secondary">
+				Ask the owner to press Share and send you a new link.
+			</p>
+		</div>
+		<div class="card-footer text-end">
+			<button type="button" class="btn btn-sm btn-primary" (click)="close()">关闭</button>
+		</div>
+	</div>
+</app-modal>

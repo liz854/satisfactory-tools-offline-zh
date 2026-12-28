@@ -1,0 +1,40 @@
+<li class="nav-item dropdown" dropdown (isOpenChange)="onOpen($event)">
+	<a class="nav-link dropdown-toggle" dropdownToggle href="#">
+		<fa-icon [icon]="faCodeBranch"></fa-icon>
+		@if (versionManager.activeVersion(); as version) {
+			{{ version.name }}
+		} @else {
+			版本
+		}
+	</a>
+	<ul *dropdownMenu class="dropdown-menu">
+		@for (version of versionManager.versions(); track version.id) {
+			<li>
+				<a
+					class="dropdown-item" [routerLink]="['/', versionManager.urlSlug(version)]"
+					[tooltip]="gameVersionsTooltip(version)" placement="right" container="body"
+				>
+					{{ version.name }}
+					@if (planCountText(version); as plans) {
+						<span class="text-secondary small"> · {{ plans }}</span>
+					}
+					@if (version.experimental) {
+						<span class="badge bg-warning text-dark ms-1">实验版</span>
+					}
+					@if (version.custom) {
+						<span class="badge bg-info ms-1">自定义</span>
+					}
+				</a>
+			</li>
+		}
+		@if (versionManager.versions().length > 0) {
+			<li><hr class="dropdown-divider"></li>
+		}
+		<li>
+			<a class="dropdown-item" routerLink="/">
+				<fa-icon [icon]="faList"></fa-icon>
+				全部版本
+			</a>
+		</li>
+	</ul>
+</li>

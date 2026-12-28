@@ -1,0 +1,111 @@
+<app-modal (dismiss)="close()">
+	<div class="share-dialog card">
+		<div class="card-header d-flex align-items-center gap-2">
+			<span class="fw-semibold flex-grow-1 text-truncate">Share &ldquo;{{ dialog.target()?.name }}&rdquo;</span>
+			<help-button topic="planner.sharing" placement="left" (opened)="close()"/>
+			<button type="button" class="btn-close" aria-label="关闭" (click)="close()"></button>
+		</div>
+		<div class="card-body">
+
+			@if (dialog.choice(); as kind) {
+
+				<div class="d-flex align-items-center gap-2 mb-1">
+					<span class="fw-semibold">
+						<fa-icon [icon]="kind === 'snapshot' ? faCamera : faLink" class="me-1 opacity-75"></fa-icon>
+						{{ kind === 'snapshot' ? 'Snapshot link' : 'Link to this plan' }}
+					</span>
+				</div>
+				<div class="text-secondary mb-2">
+					@if (kind === 'snapshot') {
+						A copy that never changes.
+					} @else {
+						Always shows your newest work.
+					}
+				</div>
+
+				@if (dialog.creating()) {
+					<div class="d-flex align-items-center gap-2 text-secondary">
+						<span class="spinner-border spinner-border-sm" role="status"></span> Making the link…
+					</div>
+				} @else {
+					<div class="d-flex gap-2">
+						<input
+							type="text"
+							class="form-control form-control-sm bg-dark text-light border-secondary"
+							readonly
+							[value]="dialog.link()"
+							(focus)="$any($event.target).select()"
+						/>
+						<button
+							type="button"
+							class="btn btn-sm flex-shrink-0"
+							[class.btn-primary]="!dialog.copied()"
+							[class.btn-success]="dialog.copied()"
+							(click)="dialog.copyLink()"
+						>
+							<fa-icon [icon]="dialog.copied() ? faCheck : faCopy"></fa-icon>
+							{{ dialog.copied() ? 'Copied' : 'Copy' }}
+						</button>
+					</div>
+					<div class="form-text">
+						@if (kind === 'snapshot') {
+							Anyone with the link can view the copy and add it to their plans. Share again to send
+							a newer copy.
+						} @else {
+							Others see the plan read-only and can copy it into their plans. Subplans are included.
+						}
+					</div>
+				}
+
+				@if (dialog.asked()) {
+					<button type="button" class="btn btn-sm btn-link px-0 mt-2" (click)="dialog.clearChoice()">
+						<fa-icon [icon]="faArrowLeft"></fa-icon> Pick the other kind of link
+					</button>
+				}
+
+			} @else {
+
+				@if (failedNote(); as note) {
+					<info-note kind="warning" class="mb-3">{{ note }}</info-note>
+				}
+				<div class="text-secondary mb-3">How do you want to send this {{ dialog.target()?.type === 'folder' ? 'folder' : 'plan' }}?</div>
+
+				@if (dialog.error(); as message) {
+					<div class="text-danger small mb-2 selectable">{{ message }}</div>
+				}
+
+				<div class="d-flex flex-column gap-2">
+					<button type="button" class="share-option" [disabled]="dialog.creating()" (click)="dialog.chooseSnapshot()">
+						<div class="d-flex align-items-center gap-2">
+							<fa-icon [icon]="faCamera" class="opacity-75"></fa-icon>
+							<span class="fw-semibold">Send a snapshot</span>
+							<span class="badge text-bg-primary">Recommended</span>
+						</div>
+						<div class="small text-secondary mt-1">
+							A copy of the {{ dialog.target()?.type === 'folder' ? 'folder' : 'plan' }} as it is now. It
+							never changes. Works without an account.
+						</div>
+					</button>
+
+					<button type="button" class="share-option" [disabled]="!dialog.hasOwnLink()" (click)="dialog.chooseLive()">
+						<div class="d-flex align-items-center gap-2">
+							<fa-icon [icon]="faLink" class="opacity-75"></fa-icon>
+							<span class="fw-semibold">Send the plan itself</span>
+						</div>
+						<div class="small text-secondary mt-1">
+							@if (dialog.hasOwnLink()) {
+								The other person sees it read-only, with your later changes.
+							} @else if (dialog.target()?.type === 'folder') {
+								A folder has no address of its own, so only a snapshot can be sent.
+							} @else {
+								This plan is saved only on {{ platform.device }}. Only a snapshot can be sent.
+							}
+						</div>
+					</button>
+				</div>
+
+			}
+
+		</div>
+	</div>
+</app-modal>

@@ -1,0 +1,119 @@
+<div class="p-2 d-flex flex-column gap-2">
+
+	@if (!hasRows()) {
+		<plan-result-hint subject="its build cost" [folderView]="isFolderView()"/>
+	} @else {
+		<input
+			type="search"
+			class="form-control form-control-sm bg-dark text-light border-secondary"
+			placeholder="按建筑或材料筛选…"
+			[value]="searchTerm()"
+			(input)="setSearchTerm($any($event.target).value)"
+		/>
+
+		<div class="d-flex gap-3 flex-wrap">
+			<span class="text-secondary">建筑： <span class="text-light">{{ rateFormatter.amount(breakdown().machines) }}</span>@if (hasBuilt()) {&ngsp;<span class="text-success">({{ rateFormatter.amount(breakdown().builtMachines) }} done)</span>}</span>
+			<span class="text-secondary d-inline-flex align-items-center gap-1">
+				<game-icon [hash]="shardIcon()" [size]="18" alt="Power Shard"></game-icon>
+				能量碎片： <span class="text-light">{{ breakdown().shards }}</span>
+			</span>
+			<span class="text-secondary d-inline-flex align-items-center gap-1">
+				<game-icon [hash]="sloopIcon()" [size]="18" alt="Somersloop"></game-icon>
+				索莫晶体： <span class="text-light">{{ breakdown().sloops }}</span>
+			</span>
+			@if (hasBuilt()) {
+				<div class="form-check mb-0 ms-auto">
+					<input class="form-check-input" type="checkbox" id="build-cost-hide-built" [checked]="hideBuilt()" (change)="toggleHideBuilt()"/>
+					<label class="form-check-label" for="build-cost-hide-built">隐藏已建造</label>
+				</div>
+			}
+		</div>
+
+		<table class="table table-dark table-sm table-hover align-middle mb-0 table-stack-sm">
+			<thead>
+				<tr>
+					<th>{{ isFolderView() ? 'Plan' : 'Building' }}</th>
+					<th class="text-end" style="width: 70px;">数量</th>
+					<th class="text-end" style="width: 75px;"><game-icon [hash]="shardIcon()" [size]="18" alt="Power Shards"></game-icon></th>
+					<th class="text-end" style="width: 75px;"><game-icon [hash]="sloopIcon()" [size]="18" alt="Somersloops"></game-icon></th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (row of rows(); track row.key) {
+					<tr (click)="toggle(row)" [style.cursor]="row.materials.length > 0 ? 'pointer' : 'default'">
+						<td class="stack-full">
+							<div class="d-flex align-items-center gap-1">
+								<fa-icon
+									[icon]="isExpanded(row) ? faChevronDown : faChevronRight"
+									[fixedWidth]="true"
+									class="text-secondary"
+									[class.invisible]="row.materials.length === 0"
+								></fa-icon>
+								<game-icon [hash]="row.icon" [size]="20"></game-icon>
+								<span>
+									@if (row.kind === 'subplan') {
+										<span class="text-secondary">子方案：</span>
+									}
+									{{ row.name }}<mod-label class="ms-1" [of]="row.key"/>
+								</span>
+								<built-mark [built]="row.builtMachines" [total]="row.machines"></built-mark>
+								<go-to-node class="ms-auto" [nodeIds]="row.nodeIds"></go-to-node>
+							</div>
+						</td>
+						<td class="text-end" data-label="数量">{{ rateFormatter.amount(row.machines) }}</td>
+						<td class="text-end" data-label="能量碎片" [class.text-secondary]="row.shards === 0">{{ row.shards > 0 ? row.shards : '-' }}</td>
+						<td class="text-end" data-label="索莫晶体" [class.text-secondary]="row.sloops === 0">{{ row.sloops > 0 ? row.sloops : '-' }}</td>
+					</tr>
+					@if (isExpanded(row)) {
+						@for (material of row.materials; track material.item.className) {
+							<tr class="stack-sub">
+								<td class="ps-4 stack-grow">
+									<span class="d-inline-flex align-items-center gap-1">
+										<game-icon [hash]="material.item.icon" [size]="18"></game-icon>
+										{{ material.item.name }}<mod-label class="ms-1" [mod]="material.item.mod"/>
+									</span>
+								</td>
+								<td class="text-end text-secondary">{{ rateFormatter.amount(material.amount) }}</td>
+								<td></td>
+								<td></td>
+							</tr>
+						}
+					}
+				} @empty {
+					<tr><td colspan="4" class="text-secondary fst-italic">{{ hideBuilt() && searchTerm().trim() === '' ? 'Everything is done. Nice work!' : 'Nothing matches the filter.' }}</td></tr>
+				}
+			</tbody>
+		</table>
+
+		<table class="table table-dark table-sm align-middle mb-0">
+			<thead>
+				<tr>
+					<th>材料总计</th>
+					<th class="text-end" style="width: 90px;">数量</th>
+					@if (hasBuilt()) {
+						<th class="text-end" style="width: 90px;" title="尚未标为已建造的建筑仍需要的材料">向左</th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				@for (material of totalMaterials(); track material.item.className) {
+					<tr>
+						<td>
+							<span class="d-inline-flex align-items-center gap-1">
+								<game-icon [hash]="material.item.icon" [size]="18"></game-icon>
+								{{ material.item.name }}<mod-label class="ms-1" [mod]="material.item.mod"/>
+							</span>
+						</td>
+						<td class="text-end">{{ rateFormatter.amount(material.amount) }}</td>
+						@if (hasBuilt()) {
+							<td class="text-end" [class.text-secondary]="rateFormatter.isZero(remainingAmount(material))">{{ rateFormatter.amount(remainingAmount(material)) }}</td>
+						}
+					</tr>
+				} @empty {
+					<tr><td [attr.colspan]="hasBuilt() ? 3 : 2" class="fst-italic text-secondary">无</td></tr>
+				}
+			</tbody>
+		</table>
+	}
+
+</div>

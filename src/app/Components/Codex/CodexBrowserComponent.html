@@ -1,0 +1,46 @@
+@switch (section()) {
+	@case ('items') {
+		@if (detail(); as itemClassName) {
+			<codex-item-detail [itemClassName]="itemClassName"/>
+		} @else {
+			<codex-items/>
+		}
+	}
+	@case ('recipes') {
+		@if (detail(); as recipeClassName) {
+			<codex-recipe-detail [recipeClassName]="recipeClassName"/>
+		} @else {
+			<codex-recipes/>
+		}
+	}
+	@case ('buildings') {
+		@if (detail(); as buildingClassName) {
+			<codex-building-detail [buildingClassName]="buildingClassName"/>
+		} @else {
+			<codex-buildings/>
+		}
+	}
+	@case ('schematics') {
+		@if (detail(); as schematicClassName) {
+			<codex-schematic-detail [schematicClassName]="schematicClassName"/>
+		} @else {
+			<codex-schematics/>
+		}
+	}
+	@default {
+		<div class="container-fluid py-3">
+			<h2 class="mb-3">图鉴</h2>
+			<div class="section-grid">
+				@for (entry of sections(); track entry.link) {
+					<a class="card section" [codexLink]="entry.link">
+						<fa-icon [icon]="entry.icon" class="section-icon"></fa-icon>
+						<span class="section-text">
+							<span class="section-name">{{ entry.name }}</span>
+							<span class="small text-secondary">{{ entry.count }}</span>
+						</span>
+					</a>
+				}
+			</div>
+		</div>
+	}
+}

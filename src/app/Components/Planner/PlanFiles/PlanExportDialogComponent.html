@@ -1,0 +1,114 @@
+<app-modal [closeOnBackdrop]="false" (dismiss)="close()">
+	<div class="plan-file-dialog card">
+		<div class="card-header d-flex align-items-center gap-2">
+			<fa-icon [icon]="faFileExport" class="opacity-75"></fa-icon>
+			<span class="fw-semibold flex-grow-1 text-truncate">将方案导出到文件</span>
+			<button type="button" class="btn-close" aria-label="关闭" [disabled]="saving()" (click)="close()"></button>
+		</div>
+		<div class="card-body d-flex flex-column gap-2">
+			<info-note>
+				勾选要保存的方案或文件夹。导出的 .sft 文件可导入任意游戏版本；导入前会列出目标版本中发生变化的物品、配方或建筑。
+			</info-note>
+
+			@if (failedCount() > 0) {
+				<info-note kind="warning">所选方案中有 {{ failedCount() | plural: 'plan' }}上次未能成功计算，文件将保留最近一次成功的计算结果。</info-note>
+			}
+
+			@if (rows().length === 0) {
+				<div class="text-secondary">没有可导出的方案。</div>
+			} @else {
+				<div class="d-flex align-items-center gap-2">
+					<div class="input-group input-group-sm flex-grow-1">
+						<span class="input-group-text bg-dark border-secondary text-secondary"><fa-icon [icon]="faMagnifyingGlass"></fa-icon></span>
+						<input
+							type="search"
+							class="form-control bg-dark text-light border-secondary"
+							placeholder="搜索方案和文件夹"
+							aria-label="搜索方案和文件夹"
+							[ngModel]="querySignal()"
+							(ngModelChange)="querySignal.set($event)"
+						/>
+					</div>
+					<div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="选择">
+						<button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="selectAll()">全部</button>
+						<button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="selectNone()">无</button>
+					</div>
+				</div>
+
+				<div class="export-rows d-flex flex-column">
+					@for (row of visibleRows(); track row.kind + ':' + row.id) {
+						<div
+							class="export-row form-check d-flex align-items-center gap-2 mb-0"
+							[class.export-row-subplan]="row.plan !== null && row.plan.parentPlanId !== null"
+							[class.export-row-match]="isMatch(row.id)"
+							[style.padding-left.rem]="1.5 + row.depth * 1.25"
+						>
+							@if (row.kind === 'folder') {
+								<input
+									class="form-check-input mt-0"
+									type="checkbox"
+									id="export-row-{{ row.id }}"
+									[checked]="folderState(row.id) === 'checked'"
+									[indeterminate]="folderState(row.id) === 'mixed'"
+									[disabled]="saving()"
+									(change)="toggleFolder(row.id)"
+								/>
+								<label class="form-check-label d-flex align-items-center gap-2 text-truncate flex-grow-1" for="export-row-{{ row.id }}">
+									<plan-tree-icon kind="folder" [open]="true"></plan-tree-icon>
+									<span class="export-row-label text-truncate">{{ row.name }}</span>
+								</label>
+							} @else {
+								<input
+									class="form-check-input mt-0"
+									type="checkbox"
+									id="export-row-{{ row.id }}"
+									[checked]="isPlanSelected(row.id)"
+									[disabled]="saving() || isPlanCovered(row.id)"
+									(change)="togglePlan(row.id)"
+								/>
+								<label class="form-check-label d-flex align-items-center gap-2 text-truncate flex-grow-1" for="export-row-{{ row.id }}">
+									<plan-tree-icon [iconHash]="planIconHash(row)" [subplan]="row.plan !== null && row.plan.parentPlanId !== null"></plan-tree-icon>
+									<span class="export-row-label text-truncate">{{ row.name }}</span>
+								</label>
+							}
+						</div>
+					} @empty {
+						<div class="text-secondary small py-1">没有匹配的搜索结果。</div>
+					}
+				</div>
+				<div class="form-text mt-0">方案始终包含其子方案，文件夹保留自己的设置。</div>
+
+				<div>
+					<label class="form-label mb-1" for="export-file-name">文件名</label>
+					<div class="input-group input-group-sm">
+						<input
+							id="export-file-name"
+							type="text"
+							class="form-control bg-dark text-light border-secondary"
+							maxlength="120"
+							[placeholder]="suggestedName()"
+							[ngModel]="nameSignal()"
+							(ngModelChange)="nameSignal.set($event)"
+							(keydown.enter)="save()"
+						/>
+						<span class="input-group-text bg-dark border-secondary text-secondary">.sft</span>
+					</div>
+				</div>
+			}
+
+			@if (error(); as message) {
+				<div class="alert alert-danger py-2 mb-0">{{ message }}</div>
+			}
+		</div>
+		<div class="card-footer d-flex align-items-center gap-2">
+			<span class="text-secondary small flex-grow-1">已选 {{ selectedCount() | plural: 'plan' }}</span>
+			<button type="button" class="btn btn-sm btn-secondary" [disabled]="saving()" (click)="close()">取消</button>
+			<button type="button" class="btn btn-sm btn-primary" [disabled]="!canSave()" (click)="save()">
+				@if (saving()) {
+					<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+				}
+				保存文件
+			</button>
+		</div>
+	</div>
+</app-modal>

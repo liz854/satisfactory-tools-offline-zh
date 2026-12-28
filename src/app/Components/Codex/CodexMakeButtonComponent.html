@@ -1,0 +1,13 @@
+<div class="d-flex align-items-center flex-wrap column-gap-2 row-gap-1">
+	<button type="button" class="btn btn-sm btn-success" (click)="make(true)">
+		<fa-icon [icon]="faIndustry" class="me-1"></fa-icon>在新方案中生产
+	</button>
+	@if (target(); as target) {
+		@if (alreadyInPlan()) {
+			<span class="small text-secondary">已在“{{ planName() }}”中。</span>
+		} @else {
+			<button type="button" class="btn btn-sm btn-outline-light add-to" (click)="make(false)">添加到“{{ planName() }}”</button>
+		}
+	}
+	<span class="small text-secondary">初始产能为每分钟 10 个。</span>
+</div>

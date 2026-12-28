@@ -1,0 +1,105 @@
+@if (item(); as item) {
+	<div class="container-fluid py-3">
+		<codex-detail-header backLink="items" backLabel="物品" [icons]="[item.icon]" [name]="item.name" [mod]="item.mod">
+			@if (item.abbr) {
+				<div class="text-secondary small mb-1">{{ item.abbr }}</div>
+			}
+			@if (item.description) {
+				<p class="mt-2 mb-0">{{ item.description }}</p>
+			}
+			@if (makeable()) {
+				<codex-make-button class="mt-3" [itemClassName]="item.className"/>
+			}
+		</codex-detail-header>
+
+		@if (mapTopic() !== null || extractors().length > 0) {
+			<codex-section heading="获取途径">
+				<ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+					@if (extractors().length > 0) {
+						<li class="d-flex align-items-center flex-wrap column-gap-3 row-gap-1">
+							<span>{{ extractVerb(item) }}</span>
+							@for (building of extractors(); track building.className) {
+								<codex-entity-link [link]="'buildings/' + building.className" [icons]="[building.icon]" [name]="building.name" [mod]="building.mod"/>
+							}
+						</li>
+					}
+					@if (mapTopic(); as topic) {
+						<li><codex-map-link [topic]="topic"/></li>
+					}
+				</ul>
+			</codex-section>
+		}
+
+		<codex-section heading="属性" [flush]="true">
+			<table class="table table-sm">
+				<tbody>
+					<tr>
+						<th class="text-secondary fw-normal" style="width: 40%;">形态</th>
+						<td>{{ formLabel(item.form) }}</td>
+					</tr>
+					<tr>
+						<th class="text-secondary fw-normal">堆叠上限</th>
+						<td>{{ item.stackSize }}</td>
+					</tr>
+					<tr>
+						<th class="text-secondary fw-normal">回收器价值</th>
+						<td>
+							@if (item.sinkPoints > 0) {
+								{{ item.sinkPoints }} 点
+							} @else {
+								无法投入回收器
+							}
+						</td>
+					</tr>
+					@if (item.energy > 0) {
+						<tr>
+							<th class="text-secondary fw-normal">能量值</th>
+							<td>{{ item.energy }} MJ</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</codex-section>
+
+		@if (producedBy().length > 0) {
+			<codex-section heading="生产方式" [flush]="true">
+				@if (comparable().length > 1) {
+					<button
+						sectionAction
+						type="button"
+						class="btn btn-sm py-0"
+						[class.btn-primary]="comparing()"
+						[class.btn-outline-secondary]="!comparing()"
+						[attr.aria-pressed]="comparing()"
+						(click)="toggleCompare()"
+					>对比</button>
+				}
+				@if (comparing() && comparable().length > 1) {
+					<codex-recipe-compare [itemClassName]="item.className" [recipes]="comparable()"/>
+				} @else {
+					<codex-recipe-list [recipes]="producedBy()"/>
+				}
+			</codex-section>
+		}
+
+		@if (usedInRecipes().length > 0) {
+			<codex-section heading="用于以下配方" [flush]="true">
+				<codex-recipe-list [recipes]="usedInRecipes()"/>
+			</codex-section>
+		}
+
+		@if (usedForBuildings().length > 0) {
+			<codex-section heading="用于建造" [flush]="true">
+				<codex-building-list [buildings]="usedForBuildings()" [showCost]="true"/>
+			</codex-section>
+		}
+
+		@if (usedForSchematics().length > 0) {
+			<codex-section heading="用于研究" [flush]="true">
+				<codex-schematic-list [schematics]="usedForSchematics()" [showCost]="true"/>
+			</codex-section>
+		}
+	</div>
+} @else {
+	<codex-not-found section="items" [segment]="itemClassNameSignal() ?? ''"/>
+}

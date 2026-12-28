@@ -1,0 +1,19 @@
+<page-frame [narrow]="true">
+	@if (missingVersionSlug) {
+		<h1 class="page-title">未找到游戏版本</h1>
+		<p class="text-secondary">游戏版本“{{ missingVersionSlug }}”不存在或已被移除。</p>
+		<div class="d-flex flex-wrap gap-2 mb-4">
+			@if (latestStable; as version) {
+				<a class="btn btn-primary" [routerLink]="link(version)">打开 {{ version.name }}</a>
+			}
+			<a class="btn btn-outline-secondary" routerLink="/">全部版本</a>
+		</div>
+	} @else {
+		<h1 class="page-title">页面未找到</h1>
+		<p class="text-secondary">这里没有任何内容。链接可能已过期，或对应的游戏版本已被移除。</p>
+	}
+	<div class="mb-4" style="max-width: 480px;">
+		<div class="form-label small text-secondary">想找点什么？试试搜索：</div>
+		<navbar-search/>
+	</div>
+</page-frame>

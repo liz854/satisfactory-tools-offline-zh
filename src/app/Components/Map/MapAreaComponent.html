@@ -1,0 +1,75 @@
+<div class="area-header d-flex align-items-center gap-2 ps-3 pe-1 py-1">
+	<span class="fw-semibold flex-grow-1">资源区域</span>
+	<button type="button" class="btn btn-link btn-sm text-reset" aria-label="关闭资源区域" (click)="closed.emit()">
+		<fa-icon [icon]="faXmark"></fa-icon>
+	</button>
+</div>
+@if (areas.area(); as area) {
+	<div class="area-body px-3 py-2">
+		@if (areas.blocker(); as blocker) {
+			<info-note class="d-block mb-2">{{ blocker }}</info-note>
+		} @else {
+			<p class="small text-secondary mb-2">根据区域内包含的资源节点，结合下方所选采矿机、传送带与管道等级计算资源上限。区域内没有的矿产资源上限设为 0。</p>
+		}
+		<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+			<span class="small text-secondary">采集配置</span>
+			<map-conveyors/>
+		</div>
+		<fieldset [disabled]="areas.blocker() !== null">
+			<div class="form-check mb-2">
+				<input class="form-check-input" type="checkbox" id="map-area-water" [checked]="area.waterWells" (change)="setWaterWells($event)"/>
+				<label class="form-check-label" for="map-area-water">将水量限制为区域内的水井产量</label>
+				<div class="small text-secondary">关闭时不限制水资源（视为无限）。</div>
+			</div>
+		</fieldset>
+		@if (areas.summary(); as summary) {
+			@if (summary.rows.length > 0) {
+				<div class="small text-secondary mb-1">
+					区域内共 {{ summary.nodeCount }} 个节点@if (summary.takenCount > 0) {，另有 {{ summary.takenCount }} 个已占用未计入}
+				</div>
+				@if (summary.geysers.impure + summary.geysers.normal + summary.geysers.pure > 0) {
+					<div class="small text-secondary mb-1">
+						空闲间歇泉：不纯 {{ summary.geysers.impure }} 个、普通 {{ summary.geysers.normal }} 个、纯净 {{ summary.geysers.pure }} 个。
+						这决定了方案可建造的地热发电机数量上限。
+					</div>
+				}
+				<div class="area-grid area-head">
+					<span class="name text-secondary small">资源</span>
+					<span class="count" tooltip="不纯" placement="top" container="body"><map-marker-swatch shape="impure" color="#cfd6de"/></span>
+					<span class="count" tooltip="普通" placement="top" container="body"><map-marker-swatch shape="normal" color="#cfd6de"/></span>
+					<span class="count" tooltip="纯净" placement="top" container="body"><map-marker-swatch shape="pure" color="#cfd6de"/></span>
+					<span class="limit text-secondary small">上限</span>
+				</div>
+				@for (row of summary.rows; track row.className) {
+					<div class="area-grid area-row">
+						<span class="name d-flex align-items-center gap-2">
+							<game-icon [hash]="iconHash(row)" [size]="20"/>
+							<span class="text-truncate">{{ row.name }}</span>
+						</span>
+						<span class="count numbers small" [class.text-secondary]="row.counts.impure === 0">{{ row.counts.impure }}</span>
+						<span class="count numbers small" [class.text-secondary]="row.counts.normal === 0">{{ row.counts.normal }}</span>
+						<span class="count numbers small" [class.text-secondary]="row.counts.pure === 0">{{ row.counts.pure }}</span>
+						<span class="limit numbers small">{{ limitText(row) }}</span>
+					</div>
+				}
+			} @else {
+				<div class="small text-secondary">区域内没有任何资源节点。</div>
+			}
+		} @else {
+			<div class="d-flex align-items-center gap-2 small text-secondary">
+				<span class="spinner-border spinner-border-sm" role="status"></span>正在加载资源节点…
+			</div>
+		}
+	</div>
+	@if (areas.blocker() === null) {
+		<div class="area-footer d-flex gap-2 px-3 py-2">
+			<button type="button" class="btn btn-sm btn-outline-secondary" (click)="redraw.emit()">
+				<fa-icon [icon]="faDrawPolygon"></fa-icon> 重新绘制
+			</button>
+			<span class="flex-grow-1"></span>
+			<button type="button" class="btn btn-sm btn-outline-danger" tooltip="已设置的资源上限会保留" placement="top" container="body" (click)="remove()">
+				<fa-icon [icon]="faTrashCan"></fa-icon> 删除区域
+			</button>
+		</div>
+	}
+}

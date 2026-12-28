@@ -1,0 +1,61 @@
+@if (conflictService.conflict()) {
+	<app-modal [padded]="true" [closeOnBackdrop]="false" [closeOnEscape]="false" [isolateClicks]="false">
+		<div class="conflict-dialog card border-secondary" role="dialog" aria-modal="true" aria-labelledby="settings-conflict-title">
+			<div class="card-header d-flex align-items-center gap-2">
+				<fa-icon [icon]="faCodeCompare" class="text-info"></fa-icon>
+				<h5 id="settings-conflict-title" class="mb-0">保留哪一份设置？</h5>
+			</div>
+
+			<div class="conflict-body">
+				<info-note>
+					两处来源的 {{ settingCountLabel }}存在差异，请选择保留哪一组。方案与面板布局不受影响。
+				</info-note>
+
+				<div class="table-responsive">
+					<table class="table table-sm align-middle mb-0 conflict-table">
+						<thead>
+							<tr>
+								<th style="width: 40%;">设置项</th>
+								<th>
+									<span class="side-head account"><fa-icon [icon]="faCloud"></fa-icon> 另一份设置</span>
+								</th>
+								<th>
+									<span class="side-head device"><fa-icon [icon]="faDesktop"></fa-icon> 本机当前设置</span>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (group of groups; track group.name) {
+								<tr class="group-row">
+									<th colspan="3">{{ group.name }}</th>
+								</tr>
+								@for (row of group.rows; track row.label) {
+									<tr>
+										<td>{{ row.label }}</td>
+										<td>
+											@if (row.remoteColor) { <span class="swatch" [style.background]="row.remoteColor"></span> }
+											{{ row.remote }}
+										</td>
+										<td>
+											@if (row.localColor) { <span class="swatch" [style.background]="row.localColor"></span> }
+											{{ row.local }}
+										</td>
+									</tr>
+								}
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			<div class="card-footer">
+				<button type="button" class="btn btn-sm btn-outline-light d-inline-flex align-items-center gap-2" (click)="acceptRemote()">
+					<fa-icon [icon]="faCloud"></fa-icon> 使用另一份设置
+				</button>
+				<button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-2" (click)="acceptLocal()">
+					<fa-icon [icon]="faDesktop"></fa-icon> 保留本机当前设置
+				</button>
+			</div>
+		</div>
+	</app-modal>
+}

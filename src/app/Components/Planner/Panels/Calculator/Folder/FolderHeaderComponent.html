@@ -1,0 +1,95 @@
+@if (folder(); as folder) {
+	<div class="folder-title">
+		<fa-icon [icon]="faFolderOpen" class="folder-icon"></fa-icon>
+		<span class="folder-name" [title]="folder.name">{{ folder.name }}</span>
+		<span class="text-secondary">{{ contentsText() }}</span>
+		<span class="flex-grow-1"></span>
+		<button class="btn btn-sm btn-outline-success" type="button" (click)="createPlan()"><fa-icon [icon]="faPlus"></fa-icon> 在此新建方案</button>
+		@if (progress(); as progress) {
+			<span class="text-secondary">
+				<span class="spinner-border spinner-border-sm me-1" role="status"></span>
+				Recalculating {{ progress.done + 1 }}/{{ progress.total }}: {{ progress.currentName }}
+			</span>
+			<button class="btn btn-sm btn-danger" type="button" tooltip="当前方案算完后停止" placement="bottom" aria-label="停止重算" (click)="cancelRecalculation()"><fa-icon [icon]="faXmark"></fa-icon></button>
+		} @else {
+			<button
+				class="btn btn-sm"
+				[class.btn-warning]="outdatedPlans().length > 0"
+				[class.btn-outline-secondary]="outdatedPlans().length === 0"
+				type="button"
+				tooltip="按列表顺序重新计算此文件夹内所有自动方案" placement="bottom"
+				[disabled]="plannerActions.isCalculating() || empty()"
+				(click)="recalculate()"
+			><fa-icon [icon]="faPlay"></fa-icon> Recalculate plans@if (outdatedPlans().length > 0) { ({{ outdatedPlans().length }} outdated)}</button>
+		}
+	</div>
+
+	@if (skippedOutdatedPlans().length > 0) {
+		<info-note kind="warning" class="d-block mt-2">
+			有 {{ skippedOutdatedPlans().length }} 个方案处于手动模式或已被手动修改，请自行重新计算这些方案。
+		</info-note>
+	}
+
+	<button type="button" class="disclosure" [attr.aria-expanded]="disclosure.open()" aria-controls="folder-settings-body" (click)="disclosure.toggle()">
+		<fa-icon [icon]="disclosure.open() ? faCaretDown : faCaretRight" [fixedWidth]="true"></fa-icon>
+		<span class="fw-semibold text-nowrap">文件夹设置</span>
+		<span class="disclosure-summary text-secondary">· {{ summary() }}</span>
+	</button>
+
+	@if (disclosure.open()) {
+		<div class="disclosure-body" id="folder-settings-body">
+			@if (folder.settings === null) {
+				@if (customSettingsBlocker(); as blocker) {
+					<info-note kind="warning">{{ blocker }}</info-note>
+				} @else {
+					<div class="small text-secondary mb-2">文件夹可通过两种方式把设置交给内部方案，你可以按标签页自由组合。</div>
+					<div class="choices">
+						<div class="choice">
+							<span class="choice-title">{{ modeLabels.default }}</span>
+							<span class="choice-text">在此文件夹中新建的方案会采用这里的初始设置，之后各方案仍可自行修改。已有方案保持原设置不变。</span>
+							<div><button class="btn btn-sm btn-outline-light" type="button" (click)="useDefaults()">设为新建方案的默认值</button></div>
+						</div>
+						<div class="choice" [class.flash]="disclosure.highlight() === 'resources'">
+							<span class="choice-title">{{ modeLabels.fixed }}</span>
+							<span class="choice-text">勾选文件夹内所有方案都必须统一使用的标签页（如“配方”），修改它会同时改变所有方案。“资源”还可设为共享池：内部所有方案共用同一组资源上限。</span>
+							@if (fixGroupsBlocker(); as blocker) {
+								<span class="small text-warning">{{ blocker }}</span>
+							} @else {
+								<div class="d-flex flex-wrap gap-2">
+									<button class="btn btn-sm btn-outline-light" type="button" (click)="chooseShared()">选择标签页…</button>
+									<button class="btn btn-sm btn-outline-light" type="button" [tooltip]="modeHints.pool" placement="bottom" (click)="sharePool()">共享资源上限</button>
+								</div>
+							}
+						</div>
+					</div>
+				}
+			} @else {
+				<div class="small text-secondary mb-2">每个标签页可设为“新方案初始默认值”或“文件夹内所有方案统一”。</div>
+				<div class="group-rows">
+					@for (group of groups; track group) {
+						<div class="group-row">
+						<label class="small" [for]="'folder-mode-' + group">{{ groupLabel(group) }}</label>
+						<select
+							class="form-select form-select-sm bg-dark text-light border-secondary"
+							[id]="'folder-mode-' + group"
+							[class.flash]="disclosure.highlight() === group"
+							[value]="modeOf(group)"
+							(change)="onModeChange(group, $any($event.target))"
+						>
+							@for (mode of modesOf(group); track mode) {
+								<option [value]="mode" [selected]="modeOf(group) === mode" [disabled]="mode !== 'default' && fixGroupsBlocker() !== null" [title]="modeHints[mode]">{{ modeLabels[mode] }}</option>
+							}
+						</select>
+						</div>
+					}
+				</div>
+				@if (fixGroupsBlocker(); as blocker) {
+					<div class="small text-warning mt-2">{{ blocker }}</div>
+				}
+				@if (modeOf('resources') === 'pool') {
+					<div class="small text-secondary mt-2">共享池：内部所有方案共用同一组资源上限，列表中靠上的方案优先分配。</div>
+				}
+			}
+		</div>
+	}
+}

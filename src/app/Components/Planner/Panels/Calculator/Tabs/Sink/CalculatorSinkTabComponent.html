@@ -1,0 +1,53 @@
+<div class="p-2 d-flex flex-column gap-2">
+	<info-note>可以投入 AWESOME 回收器兑换积分、而不是作为副产物堆积的物品。</info-note>
+	<div class="card">
+		<div class="card-header d-flex align-items-center flex-wrap gap-2 py-1 px-2">
+			<input
+				type="search"
+				class="form-control form-control-sm bg-dark text-light border-secondary flex-grow-1 w-auto"
+				style="min-width: 140px;"
+				name="sink-filter"
+				placeholder="按物品名称筛选…"
+				[(ngModel)]="filter"
+			/>
+			<div class="btn-group btn-group-sm" role="group">
+				<button
+					class="btn py-0"
+					[class.btn-secondary]="sortBy === 'name'"
+					[class.btn-outline-secondary]="sortBy !== 'name'"
+					type="button"
+					(click)="setSortBy('name')"
+				>名称</button>
+				<button
+					class="btn py-0"
+					[class.btn-secondary]="sortBy === 'points'"
+					[class.btn-outline-secondary]="sortBy !== 'points'"
+					type="button"
+					(click)="setSortBy('points')"
+				>积分</button>
+			</div>
+			<button class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(items, true)">全部</button>
+			<button class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(items, false)">无</button>
+		</div>
+		<div class="card-body p-2">
+			@for (item of items; track item.className) {
+				<div class="form-check">
+					<input
+						class="form-check-input"
+						type="checkbox"
+						[id]="'sink-' + item.className"
+						[checked]="isEnabled(item)"
+						(change)="toggle(item)"
+					/>
+					<label class="form-check-label d-flex align-items-center gap-2 w-100" [for]="'sink-' + item.className">
+						<game-icon [hash]="item.icon" [size]="18"></game-icon>
+						<span class="text-truncate">{{ item.name }}</span><mod-label class="ms-1" [mod]="item.mod"/>
+						<span class="small text-secondary ms-auto text-nowrap">{{ rateFormatter.amount(item.sinkPoints) }} points</span>
+					</label>
+				</div>
+			} @empty {
+				<div class="text-secondary fst-italic">没有符合筛选条件的可回收入品。</div>
+			}
+		</div>
+	</div>
+</div>

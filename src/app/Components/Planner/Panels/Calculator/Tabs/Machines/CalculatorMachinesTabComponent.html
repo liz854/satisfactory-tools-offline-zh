@@ -1,0 +1,29 @@
+<div class="p-2 d-flex flex-column gap-2">
+	<div class="card">
+		<div class="card-header d-flex align-items-center gap-1 py-1 px-2">
+			<span class="fw-semibold flex-grow-1">生产设备</span>
+			<button class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(true)">全部</button>
+			<button class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(false)">无</button>
+		</div>
+		<div class="card-body p-2">
+			@for (machine of machines; track machine.className) {
+				<div class="form-check">
+					<input
+						class="form-check-input"
+						type="checkbox"
+						[id]="'machine-' + machine.className"
+						[checked]="isEnabled(machine)"
+						(change)="toggle(machine)"
+					/>
+					<label class="form-check-label d-flex align-items-center gap-2 w-100" [for]="'machine-' + machine.className">
+						<game-icon [hash]="machine.icon" [size]="18"></game-icon>
+						<span class="text-truncate">{{ machine.name }}</span><mod-label class="ms-1" [mod]="machine.mod"/>
+						<span class="small text-secondary ms-auto">{{ recipeCount(machine) | plural: 'recipe' }}</span>
+					</label>
+				</div>
+			} @empty {
+				<div class="text-secondary fst-italic">此版本没有生产机器数据。</div>
+			}
+		</div>
+	</div>
+</div>

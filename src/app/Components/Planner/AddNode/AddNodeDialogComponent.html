@@ -1,0 +1,82 @@
+<app-modal [zIndex]="1060" [closeOnBackdrop]="false" [isolateClicks]="false" (dismiss)="close.emit()">
+	<div class="add-node-dialog card">
+		<div class="card-header d-flex align-items-center gap-2">
+			<span class="fw-semibold flex-grow-1 d-flex align-items-center gap-2">
+				@if (filter; as connectFilter) {
+					<span>添加连接</span>
+					<game-icon [hash]="filterItem?.icon ?? null" [size]="20"></game-icon>
+					<span>{{ filterItem?.name ?? connectFilter.itemClassName }}</span>
+				} @else {
+					添加节点
+				}
+			</span>
+			<button type="button" class="btn-close" aria-label="关闭" (click)="close.emit()"></button>
+		</div>
+
+		<div class="p-3 d-flex flex-column gap-3" style="overflow-y: auto;">
+			<div class="d-flex flex-wrap gap-1">
+				@for (option of types; track option.type) {
+					<button
+						type="button"
+						class="btn btn-sm d-flex align-items-center gap-2"
+						[class.btn-primary]="nodeType === option.type"
+						[class.btn-outline-secondary]="nodeType !== option.type"
+						(click)="setType(option.type)"
+					>
+						<fa-icon [icon]="option.icon"></fa-icon>
+						<span>{{ option.label }}</span>
+					</button>
+				}
+			</div>
+
+			@switch (nodeType) {
+				@case ('recipe') {
+					<div>
+						<label class="form-label small mb-1">配方</label>
+						<item-picker #mainPicker [options]="recipeOptions" [value]="recipeClassName" placeholder="选择配方" [captureTab]="true" (tabPress)="cycleType($event)" (valueChange)="recipeClassName = $event" (enterPick)="onMainEnterPick()"></item-picker>
+					</div>
+				}
+				@case ('generator') {
+					<div>
+						<label class="form-label small mb-1">发电设备</label>
+						<item-picker #mainPicker [options]="generatorOptions" [value]="generatorClassName" placeholder="选择发电设备" [captureTab]="true" (tabPress)="cycleType($event)" (valueChange)="onGeneratorChange($event)" (enterPick)="onMainEnterPick()"></item-picker>
+					</div>
+					@if (generatorClassName) {
+						<div>
+							<label class="form-label small mb-1">燃料</label>
+							<item-picker #fuelPicker [options]="fuelOptions" [value]="fuelItemClassName" placeholder="选择燃料" (valueChange)="onFuelChange($event)" (enterPick)="focusAmount()"></item-picker>
+						</div>
+						<div>
+							<label class="form-label small mb-1">{{ amountLabel }}</label>
+							<input #amountInput numberInput min="0" [attr.aria-label]="amountLabel" (keydown.enter)="submit()" class="form-control form-control-sm bg-dark text-light border-secondary" [(ngModel)]="amount" />
+						</div>
+					}
+				}
+				@default {
+					<div>
+						<label class="form-label small mb-1">物品</label>
+						@if (filter; as connectFilter) {
+							<div class="form-control form-control-sm bg-dark text-light border-secondary d-flex align-items-center gap-2">
+								<game-icon [hash]="filterItem?.icon ?? null" [size]="18"></game-icon>
+								<span>{{ filterItem?.name ?? connectFilter.itemClassName }}</span>
+							</div>
+						} @else {
+							<item-picker #mainPicker [options]="itemOptions" [value]="itemClassName" placeholder="选择物品" [captureTab]="true" (tabPress)="cycleType($event)" (valueChange)="itemClassName = $event" (enterPick)="onMainEnterPick()"></item-picker>
+						}
+					</div>
+					@if (itemClassName) {
+						<div>
+							<label class="form-label small mb-1">{{ amountLabel }}</label>
+							<input #amountInput numberInput min="0" [attr.aria-label]="amountLabel" (keydown.enter)="submit()" class="form-control form-control-sm bg-dark text-light border-secondary" [(ngModel)]="amount" />
+						</div>
+					}
+				}
+			}
+		</div>
+
+		<div class="card-footer d-flex justify-content-end gap-2">
+			<button type="button" class="btn btn-sm btn-outline-secondary" (click)="close.emit()">取消</button>
+			<button type="button" class="btn btn-sm btn-primary" [disabled]="!canAdd" (click)="submit()">添加节点</button>
+		</div>
+	</div>
+</app-modal>

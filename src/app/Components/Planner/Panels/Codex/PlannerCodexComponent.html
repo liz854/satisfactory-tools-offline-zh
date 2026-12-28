@@ -1,0 +1,18 @@
+<div class="codex-toolbar position-sticky top-0 d-flex align-items-center gap-2 px-2 py-2">
+	<codex-search-box class="flex-grow-1 min-w-0"/>
+	<mod-filter [filter]="modFilter"/>
+	<!-- Mobile panel views are already fullscreen - nothing to pop out to. -->
+	@if (!layout.isMobile() && popOutLink(); as link) {
+		<a
+			class="btn btn-sm btn-outline-secondary flex-shrink-0"
+			[routerLink]="link"
+			tooltip="全屏打开" placement="left" container="body"
+			aria-label="全屏打开图鉴"
+		><fa-icon [icon]="faUpRightFromSquare"></fa-icon></a>
+	}
+</div>
+@if (search.active()) {
+	<codex-search-results/>
+} @else {
+	<codex-browser/>
+}

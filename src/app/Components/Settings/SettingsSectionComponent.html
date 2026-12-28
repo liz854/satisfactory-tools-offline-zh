@@ -1,0 +1,28 @@
+<div class="card">
+	<div class="card-header d-flex align-items-center gap-2 py-2">
+		<span class="section-icon"><fa-icon [icon]="icon"></fa-icon></span>
+		<div class="flex-grow-1">
+			<div class="fw-semibold d-flex align-items-center gap-2">
+				{{ title }}
+				@if (helpTopic !== '') {
+					<help-button [topic]="helpTopic"/>
+				}
+			</div>
+			@if (description !== '') {
+				<div class="small text-secondary">{{ description }}</div>
+			}
+		</div>
+		@if (resetCategories.length > 0 && !isDefault) {
+			<button
+				type="button"
+				class="btn btn-sm btn-outline-secondary section-reset align-self-start"
+				tooltip="将本页恢复为默认值"
+				container="body" placement="bottom"
+				(click)="reset()"
+			><fa-icon [icon]="faRotateLeft"></fa-icon> 恢复默认</button>
+		}
+	</div>
+	<div class="card-body">
+		<ng-content></ng-content>
+	</div>
+</div>

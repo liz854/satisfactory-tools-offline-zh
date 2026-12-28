@@ -1,0 +1,78 @@
+<div class="p-2 d-flex flex-column gap-2">
+
+	<info-note>
+		最多可将这么多索莫晶体投入机器以提升产量。
+		@if (sloopsUsedByLocked > 0) {
+			已锁定节点已占用 <span class="text-light">{{ sloopsUsedByLocked }}</span> 颗。
+		}
+	</info-note>
+
+	<div class="d-flex align-items-center gap-2">
+		<label class="form-label mb-0 d-inline-flex align-items-center gap-1" for="sloop-count">
+			<game-icon [hash]="somersloopIcon" [size]="20" alt="Somersloop"></game-icon>
+			可用索莫晶体
+		</label>
+		<input
+			numberInput
+			class="form-control form-control-sm bg-dark text-light border-secondary"
+			style="width: 100px; flex: none;"
+			id="sloop-count"
+			min="0"
+			integer
+			[numberValue]="maxSloops"
+			(numberChange)="setMaxSloops($event)"
+		/>
+		@if (maxSloops > 0 && sloopsUsedByLocked > 0) {
+			<span class="text-secondary d-inline-flex align-items-center gap-1">
+				<span class="text-light">{{ sloopsRemaining }}</span> 留给本次计算
+				<game-icon [hash]="somersloopIcon" [size]="16" alt="Somersloop"></game-icon>
+			</span>
+		}
+	</div>
+
+	<div class="card" [class.opacity-50]="maxSloops === 0">
+		<div class="card-header py-1 px-2 fw-semibold">计算精度</div>
+		<div class="card-body p-2 d-flex flex-column gap-2">
+			<info-note>结果需要接近最优解的程度。仅在可用索莫晶体时生效。</info-note>
+			<div>
+				@for (option of accuracyOptions; track option.value) {
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="radio"
+							name="sloop-accuracy"
+							[id]="'sloop-accuracy-' + option.value"
+							[checked]="accuracy === option.value"
+							[disabled]="maxSloops === 0"
+							(change)="setAccuracy(option.value)"
+						/>
+						<label class="form-check-label" [for]="'sloop-accuracy-' + option.value">
+							{{ option.label }}
+							<span class="text-secondary">- {{ option.description }}</span>
+						</label>
+					</div>
+				}
+			</div>
+		</div>
+	</div>
+
+	@if (maxSloops > 0 && accuracy === 'high') {
+		<info-note kind="warning">
+			高精度模式在大型方案中可能需要数分钟。
+			可点击“计算”旁的取消按钮中止。
+		</info-note>
+	}
+
+	@if (maxSloops > 0 && producePowerForFactory) {
+		<info-note kind="warning">
+			配合“为全厂发电”使用索莫晶体（发电设备标签页）会大幅拖慢计算速度，耗时可能很长。
+		</info-note>
+	}
+
+	@if (maxSloops > 0 && hasMaximiseRequest) {
+		<info-note kind="warning">
+			对设为“尽可能多生产”的物品使用索莫晶体（目标标签页）会大幅拖慢计算速度，耗时可能很长。
+		</info-note>
+	}
+
+</div>

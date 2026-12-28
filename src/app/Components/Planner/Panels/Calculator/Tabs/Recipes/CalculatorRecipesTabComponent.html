@@ -1,0 +1,126 @@
+<div class="p-2 d-flex flex-column gap-2">
+	<div class="d-flex align-items-center flex-wrap gap-2">
+		<button class="btn btn-sm btn-outline-secondary" type="button" (click)="openProgress()">
+			<fa-icon [icon]="faFlagCheckered"></fa-icon> 按游戏进度设置…
+		</button>
+		<span class="small text-secondary">选择你的里程碑阶级，或读取游戏存档。</span>
+	</div>
+	<info-note>划掉的配方所需的机器在“机器”标签页中被禁用了。</info-note>
+	<div class="d-flex align-items-center gap-2">
+		<input
+			type="search"
+			class="form-control form-control-sm bg-dark text-light border-secondary flex-grow-1 min-w-0"
+			name="recipe-filter"
+			placeholder="按配方或产品名称筛选…"
+			[(ngModel)]="filter"
+		/>
+		<mod-filter [filter]="modFilter"/>
+	</div>
+
+	<div class="recipe-columns">
+		<collapsible-card title="替代配方" [open]="foldState.isOpen('alternate')" (toggle)="foldState.toggle('alternate')">
+			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(alternateRecipes, true)">全部</button>
+			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(alternateRecipes, false)">无</button>
+			@if (foldState.isOpen('alternate')) {
+			<div class="card-body p-2">
+				@for (recipe of alternateRecipes; track recipe.className) {
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							[id]="'recipe-' + recipe.className"
+							[checked]="isEnabled(recipe)"
+							(change)="toggle(recipe)"
+						/>
+						<label class="form-check-label d-flex align-items-center gap-2 w-100 recipe-line" [for]="'recipe-' + recipe.className">
+							<span
+								class="text-truncate"
+								[class.text-decoration-line-through]="isMachineDisabled(recipe)"
+								[class.text-secondary]="isMachineDisabled(recipe)"
+								[tooltip]="machineDisabledTitle(recipe)" container="body" placement="top"
+							>{{ displayName(recipe) }}</span>
+							<mod-label [mod]="recipe.mod"/>
+							<span class="d-flex align-items-center flex-wrap gap-1 small text-secondary ms-auto justify-content-end recipe-io">
+								@for (ingredient of recipe.ingredients; track ingredient.item.className) {
+									<span class="d-inline-flex align-items-center gap-1" [tooltip]="ingredient.item.name" container="body" placement="top">
+										{{ rateFormatter.amount(ingredient.amount) }}<game-icon [hash]="ingredient.item.icon" [size]="18" [alt]="ingredient.item.name"></game-icon>
+									</span>
+								}
+								<span class="mx-1"><fa-icon [icon]="faChevronRight"></fa-icon></span>
+								@for (product of recipe.products; track product.item.className) {
+									<span class="d-inline-flex align-items-center gap-1" [tooltip]="product.item.name" container="body" placement="top">
+										{{ rateFormatter.amount(product.amount) }}<game-icon [hash]="product.item.icon" [size]="18" [alt]="product.item.name"></game-icon>
+									</span>
+								}
+							</span>
+						</label>
+					</div>
+				} @empty {
+					<div class="text-secondary fst-italic">没有符合筛选条件的替代配方。</div>
+				}
+			</div>
+			}
+		</collapsible-card>
+
+		<collapsible-card [open]="foldState.isOpen('standard', standardOpenByDefault)" (toggle)="foldState.toggle('standard', standardOpenByDefault)">
+			<ng-container card-title>
+				<span class="text-truncate">标准配方</span>
+				@if (!foldState.isOpen('standard', standardOpenByDefault)) {
+					<span class="text-secondary fw-normal text-nowrap">· {{ disabledStandardCount === 0 ? 'all on' : disabledStandardCount + ' off' }}</span>
+				}
+			</ng-container>
+			@if (conversionRecipes.length > 0) {
+				<button
+					card-actions
+					type="button"
+					class="btn btn-sm btn-outline-info py-0 text-nowrap me-1"
+					[tooltip]="conversionTooltip"
+					container="body"
+					placement="top"
+					(click)="toggleConversions()"
+				><fa-icon [icon]="faRecycle"></fa-icon> {{ conversionsAllDisabled ? 'Enable' : 'Disable' }} resource conversion</button>
+			}
+			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(standardRecipes, true)">全部</button>
+			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(standardRecipes, false)">无</button>
+			@if (foldState.isOpen('standard', standardOpenByDefault)) {
+			<div class="card-body p-2">
+				@for (recipe of standardRecipes; track recipe.className) {
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							[id]="'recipe-' + recipe.className"
+							[checked]="isEnabled(recipe)"
+							(change)="toggle(recipe)"
+						/>
+						<label class="form-check-label d-flex align-items-center gap-2 w-100 recipe-line" [for]="'recipe-' + recipe.className">
+							<span
+								class="text-truncate"
+								[class.text-decoration-line-through]="isMachineDisabled(recipe)"
+								[class.text-secondary]="isMachineDisabled(recipe)"
+								[tooltip]="machineDisabledTitle(recipe)" container="body" placement="top"
+							>{{ displayName(recipe) }}</span>
+							<mod-label [mod]="recipe.mod"/>
+							<span class="d-flex align-items-center flex-wrap gap-1 small text-secondary ms-auto justify-content-end recipe-io">
+								@for (ingredient of recipe.ingredients; track ingredient.item.className) {
+									<span class="d-inline-flex align-items-center gap-1" [tooltip]="ingredient.item.name" container="body" placement="top">
+										{{ rateFormatter.amount(ingredient.amount) }}<game-icon [hash]="ingredient.item.icon" [size]="18" [alt]="ingredient.item.name"></game-icon>
+									</span>
+								}
+								<span class="mx-1"><fa-icon [icon]="faChevronRight"></fa-icon></span>
+								@for (product of recipe.products; track product.item.className) {
+									<span class="d-inline-flex align-items-center gap-1" [tooltip]="product.item.name" container="body" placement="top">
+										{{ rateFormatter.amount(product.amount) }}<game-icon [hash]="product.item.icon" [size]="18" [alt]="product.item.name"></game-icon>
+									</span>
+								}
+							</span>
+						</label>
+					</div>
+				} @empty {
+					<div class="text-secondary fst-italic">没有符合筛选条件的标准配方。</div>
+				}
+			</div>
+			}
+		</collapsible-card>
+	</div>
+</div>

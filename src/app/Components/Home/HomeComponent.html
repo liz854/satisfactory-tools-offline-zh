@@ -1,0 +1,113 @@
+<div class="home">
+	<section>
+		<div class="hero-brand">
+			<img src="/assets/satisfactory.png" alt="幸福工厂">
+			<img src="/assets/tools.png" alt="工具">
+		</div>
+		<h1 class="hero-title">幸福工厂生产计算器与规划器（离线汉化版）</h1>
+		<p class="hero-lead">
+			输入你想生产的物品与目标产量，自动算出整条生产线所需的机器、配方、电力与原材料。
+			本版本已移除登录、云同步、在线分享与统计上报，全部数据与计算均在本地完成。
+		</p>
+		<div class="hero-actions">
+			@if (continueLink; as link) {
+				<a class="btn btn-primary btn-lg" [routerLink]="link">
+					<fa-icon [icon]="faPlay"></fa-icon>
+					<span>继续规划 <span class="hero-sub">{{ lastVisitedVersion?.name }}</span></span>
+				</a>
+			} @else if (featuredVersion; as featured) {
+				<a class="btn btn-primary btn-lg" [routerLink]="plannerLink(featured)">
+					<fa-icon [icon]="faPlay"></fa-icon>
+					<span>打开规划器 <span class="hero-sub">{{ featured.name }}</span></span>
+				</a>
+			}
+			@if (featuredVersion; as featured) {
+				<a class="btn btn-outline-light btn-lg" [routerLink]="mapLink(featured)">
+					<fa-icon [icon]="faMap"></fa-icon>
+					<span>打开地图 <span class="hero-sub">资源节点与收集品</span></span>
+				</a>
+			}
+		</div>
+		<div class="hero-links">
+			<a routerLink="/help"><fa-icon [icon]="faCircleQuestion" [fixedWidth]="true"></fa-icon> 使用帮助</a>
+			<a routerLink="/about"><fa-icon [icon]="faCircleInfo" [fixedWidth]="true"></fa-icon> 关于本离线版</a>
+			<a routerLink="/settings"><fa-icon [icon]="faSliders" [fixedWidth]="true"></fa-icon> 本地设置</a>
+		</div>
+	</section>
+
+	<section class="offline-note">
+		<div class="fw-semibold mb-1">纯本地离线运行说明</div>
+		<div class="small text-secondary">
+			方案、文件夹与设置保存在当前浏览器的本地存储（localStorage）中，换浏览器或清理浏览器数据前请先在规划器中导出 <code>.sft</code> 方案文件备份。
+			内置游戏数据版本为 <strong>1.2.5.0</strong>（含普通版与 FICSMAS 圣诞活动版），译名采用游戏官方简体中文口径。
+		</div>
+	</section>
+
+	<section>
+		<div class="section-head">
+			<h2>选择游戏数据版本</h2>
+			<p>选择与你游戏存档对应的规则集进入规划器。</p>
+		</div>
+		@if (versionsFailed) {
+			<div class="alert alert-danger d-flex align-items-center justify-content-between">
+				<span>本地版本数据加载失败，请检查静态文件是否完整。</span>
+				<button type="button" class="btn btn-sm btn-outline-light" [disabled]="versionsLoading" (click)="retryVersions()">重试</button>
+			</div>
+		}
+		<div class="version-grid">
+			@for (version of publicVersions; track version.id) {
+				<version-card [version]="version" [featured]="featuredVersion?.id === version.id"/>
+			} @empty {
+				@if (!versionsFailed) {
+					<p class="text-secondary">正在读取本地版本数据…</p>
+				}
+			}
+		</div>
+	</section>
+
+	@if (featuredVersion; as featured) {
+		<section>
+			<div class="section-head">
+				<h2>交互式地图</h2>
+				<p>离线查看整个世界资源、收集品与生物分布。</p>
+			</div>
+			<div class="map-panel">
+				<p class="text-secondary">
+					按纯度查看所有资源节点、油井、气井与间歇泉，以及能量蛞蝓、索莫晶体、梅瑟尔球、硬盘、植物和生物。
+					导入本地 <code>.sav</code> 存档后，可在浏览器本地标记已收集内容（存档不会上传到任何地方）。
+				</p>
+				<div class="fw-semibold small text-secondary mb-2">收集品与生物</div>
+				<div class="map-topics">
+					@for (topic of collectibleTopics; track topic.slug) {
+						<a [routerLink]="mapLink(featured, topic)">{{ topic.label }}</a>
+					}
+				</div>
+				<div class="fw-semibold small text-secondary mb-2">资源</div>
+				<div class="map-topics">
+					@for (topic of resourceTopics; track topic.slug) {
+						<a [routerLink]="mapLink(featured, topic)">{{ topic.label }}</a>
+					}
+				</div>
+				<div class="d-flex flex-wrap gap-2">
+					<a class="btn btn-primary" [routerLink]="mapLink(featured)">
+						<fa-icon [icon]="faMap"></fa-icon> 打开地图
+					</a>
+					<a class="btn btn-outline-light" [routerLink]="mapLink(featured)" [queryParams]="{open: 'save'}">
+						<fa-icon [icon]="faFileImport"></fa-icon> 导入本地存档
+					</a>
+				</div>
+			</div>
+		</section>
+	}
+
+	<section>
+		<div class="section-head">
+			<h2>核心功能</h2>
+		</div>
+		<div class="features">
+			@for (feature of features; track feature.title) {
+				<feature-card [feature]="feature"/>
+			}
+		</div>
+	</section>
+</div>

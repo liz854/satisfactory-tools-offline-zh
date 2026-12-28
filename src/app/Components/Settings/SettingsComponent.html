@@ -1,0 +1,50 @@
+<page-frame title="设置">
+	<p class="text-secondary mb-3">这些设置仅保存在当前浏览器中，只对你本人生效。方案自身的计算参数与流程图布局在规划器内设置，并随方案一起保存。</p>
+
+	<div class="row g-3">
+		<div class="col-12 col-md-4 col-lg-3 d-flex flex-column gap-3">
+			<nav class="settings-nav" aria-label="设置分类">
+				@for (section of visibleSections(); track section.id) {
+					<button
+						type="button"
+						[class.active]="activeSection() === section.id"
+						(click)="selectSection(section.id)"
+					>
+						<span class="nav-icon"><fa-icon [icon]="section.icon"></fa-icon></span>
+						<span>{{ section.label }}</span>
+					</button>
+				}
+			</nav>
+			@if (!settings.isDefault()) {
+				<button
+					type="button"
+					class="btn btn-sm btn-outline-danger"
+					(click)="resetAll()"
+				><fa-icon [icon]="faRotateLeft"></fa-icon> 全部恢复默认</button>
+			}
+		</div>
+
+		<div class="col-12 col-md-8 col-lg-9">
+			@switch (activeSection()) {
+				@case ('numbers') {
+					<settings-numbers></settings-numbers>
+				}
+				@case ('graph') {
+					<settings-graph></settings-graph>
+				}
+				@case ('planner') {
+					<settings-planner></settings-planner>
+				}
+				@case ('map') {
+					<settings-map></settings-map>
+				}
+				@case ('plan-defaults') {
+					<settings-plan-defaults></settings-plan-defaults>
+				}
+				@case ('hotkeys') {
+					<settings-hotkeys></settings-hotkeys>
+				}
+			}
+		</div>
+	</div>
+</page-frame>

@@ -1,0 +1,77 @@
+<div class="p-2 d-flex flex-column gap-2">
+
+	<div class="card">
+		<div class="card-header d-flex align-items-center gap-2 py-1 px-2">
+			<game-icon [hash]="iconHash" [size]="20"></game-icon>
+			@if (codexPath; as path) {
+				<a class="fw-semibold flex-grow-1 text-truncate" [codexPanelLink]="path" [title]="node.getDisplayName() + ' - show in codex'">{{ node.getDisplayName() }}</a>
+			} @else {
+				<span class="fw-semibold flex-grow-1 text-truncate" [title]="node.getDisplayName()">{{ node.getDisplayName() }}</span>
+			}
+			<mod-label [mod]="item?.mod ?? generator?.generator?.mod"/>
+			<span class="badge text-bg-secondary">{{ typeLabel }}</span>
+			<go-to-node [nodeIds]="[node.id]" placement="left"></go-to-node>
+			<node-lock-button [node]="node"/>
+			<inspector-menu-button/>
+		</div>
+		<div class="card-body p-2 d-flex flex-column gap-2">
+
+			@if (generator; as generatorNode) {
+				<div class="d-flex align-items-center gap-2">
+					<span class="text-secondary">燃料</span>
+					<span class="d-inline-flex align-items-center gap-1">
+						<game-icon [hash]="generatorNode.fuel.item.icon" [size]="18"></game-icon>
+						<a [codexPanelLink]="'items/' + generatorNode.fuel.item.className">{{ generatorNode.fuel.item.name }}</a><mod-label class="ms-1" [mod]="generatorNode.fuel.item.mod"/>
+					</span>
+				</div>
+			}
+
+			<div class="d-flex align-items-center gap-2">
+				<label class="form-label text-secondary mb-0 text-nowrap" for="amount-node-amount">{{ amountLabel }}</label>
+				<div class="input-group input-group-sm">
+					<input
+						id="amount-node-amount"
+						numberInput
+						class="form-control form-control-sm bg-dark text-light border-secondary"
+						[(ngModel)]="amount"
+						(ngModelChange)="onAmountChange()"
+						min="0"
+					>
+					@if (unit; as unitLabel) {
+						<span class="input-group-text bg-dark text-secondary border-secondary">{{ unitLabel }}</span>
+					}
+				</div>
+			</div>
+
+			@if (canClock) {
+				<div class="d-flex align-items-center gap-2">
+					<label class="form-label text-secondary mb-0 text-nowrap" for="amount-node-clock">时钟频率</label>
+					<div class="input-group input-group-sm">
+						<input
+							id="amount-node-clock"
+							numberInput
+							class="form-control form-control-sm bg-dark text-light border-secondary"
+							[(ngModel)]="clockSpeed"
+							(ngModelChange)="onClockChange()"
+							min="1"
+							max="250"
+						>
+						<span class="input-group-text bg-dark text-secondary border-secondary">%</span>
+					</div>
+				</div>
+			}
+
+			@if (draftPower !== null) {
+				<div class="d-flex align-items-center gap-2">
+					<span class="text-secondary">电力</span>
+					<span class="text-success">{{ rateFormatter.power(draftPower!) }}</span>
+					@if (draftShards > 0) {
+						<span class="text-secondary">· {{ draftShards | plural: 'power shard' }}</span>
+					}
+				</div>
+			}
+
+		</div>
+	</div>
+
+</div>

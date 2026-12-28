@@ -1,0 +1,524 @@
+<div class="p-2">
+
+	@if (!isFolderView() && !hasPlan()) {
+		<info-note>选择一个方案或文件夹以查看概览。</info-note>
+	} @else if (noRequests()) {
+		<info-note>添加一个物品以查看计算结果。</info-note>
+	} @else {
+		<div class="d-flex align-items-center gap-1 mb-2">
+			<span class="flex-grow-1 me-2 headline">
+				@for (part of headline(); track $index) {
+					<span class="text-nowrap">@if (!$first) {<span class="text-secondary">·&nbsp;</span>}{{ part }}</span>&ngsp;
+				}
+			</span>
+			<button type="button" class="btn btn-sm btn-outline-secondary py-0" tooltip="全部展开" container="body" placement="bottom" aria-label="全部展开" [disabled]="allCardsOpen()" (click)="setAllCards(true)"><fa-icon [icon]="faAnglesDown"></fa-icon></button>
+			<button type="button" class="btn btn-sm btn-outline-secondary py-0" tooltip="全部折叠" container="body" placement="bottom" aria-label="全部折叠" [disabled]="allCardsClosed()" (click)="setAllCards(false)"><fa-icon [icon]="faAnglesUp"></fa-icon></button>
+		</div>
+		@if (folderOverview(); as fo) {
+			<div class="text-secondary mb-2">
+				{{ folderContentsText() }}（含子文件夹）@if (failedPlanCount() > 0) {，<span class="text-danger">合计中有 {{ failedPlanCount() | plural: 'plan' }}未能成功计算（沿用上次成功结果）</span>}@if (outdatedPlanCount() > 0) {，<span class="text-warning">{{ outdatedPlanCount() }} 个方案待重算</span>}@if (manualPlanCount() > 0) {，{{ manualPlanCount() }} 个为手动设置}。
+				@if (fo.fixedSummary; as summary) {
+					<span class="d-block">{{ summary }}</span>
+				}
+			</div>
+		}
+
+		<div class="overview-grid">
+			<div class="row g-2">
+				@for (card of cards; track card.id) {
+					<div class="overview-col">
+						<collapsible-card class="h-100" [title]="card.title" [open]="isCardOpen(card)" (toggle)="foldState.toggle(card.id, card.defaultOpen)">
+							@if (card.id === 'recipes' && isCardOpen(card)) {
+								<div card-actions class="btn-group btn-group-sm" role="group">
+									<button
+										type="button"
+										class="btn py-0"
+										[class.btn-secondary]="!showAllRecipes()"
+										[class.btn-outline-secondary]="showAllRecipes()"
+										(click)="setShowAllRecipes(false)"
+									>仅显示替代配方</button>
+									<button
+										type="button"
+										class="btn py-0"
+										[class.btn-secondary]="showAllRecipes()"
+										[class.btn-outline-secondary]="!showAllRecipes()"
+										(click)="setShowAllRecipes(true)"
+									>全部</button>
+								</div>
+							}
+
+							@if (card.details; as details) {
+								<button card-actions type="button" class="btn btn-sm btn-link py-0 px-1 text-decoration-none" (click)="openDetails(details)">详情</button>
+							}
+
+							@if (isCardOpen(card)) {
+								<div class="card-body p-0">
+									@switch (card.id) {
+
+										@case ('resources') {
+											<table class="table table-dark table-sm align-middle mb-0">
+												<tbody>
+													@if (folderOverview(); as fo) {
+														@for (row of visibleFolderResources(); track row.item.className) {
+															<tr (click)="row.plans.length > 0 && toggleRow('resource:' + row.item.className)" [style.cursor]="row.plans.length > 0 ? 'pointer' : 'default'" [class.resource-off]="row.disabled" [class.has-limit-bar]="fo.resourcesMode === 'pool' && !!folderLimitFraction(row)">
+																<td>
+																	<span class="d-inline-flex align-items-center gap-1" [class.text-secondary]="rateFormatter.isZero(row.used)">
+																		<fa-icon [icon]="isRowExpanded('resource:' + row.item.className) ? faChevronDown : faChevronRight" [fixedWidth]="true" class="text-secondary small" [class.invisible]="row.plans.length === 0"></fa-icon>
+																		<game-icon [hash]="row.item.icon" [size]="18"></game-icon>
+																		{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/>
+																	</span>
+																</td>
+																<td class="text-end">
+																	<span class="text-nowrap" [class.text-secondary]="rateFormatter.isZero(row.used)" [class.text-danger]="folderExceedsLimit(row)">{{ rateFormatter.rate(row.used, row.item) }}</span>&ngsp;
+																	@if (row.disabled) {
+																		<span class="text-secondary text-nowrap">/ 关闭</span>
+																	} @else if (fo.resourcesMode === 'pool') {
+																		<span class="text-secondary text-nowrap">/ {{ row.limit === null ? '∞' : rateFormatter.rate(row.limit, row.item) }}</span>
+																	} @else if (fo.resourcesMode === 'fixed' && row.limit !== null) {
+																		<small class="text-secondary d-block text-wrap">cap per plan {{ rateFormatter.rate(row.limit, row.item) }}</small>
+																	}
+																	@if (fo.resourcesMode === 'pool' && folderLimitFraction(row); as fraction) {
+																		<div class="limit-bar">
+																			<div [style.width.%]="fraction * 100" [class]="folderExceedsLimit(row) ? 'bg-danger' : 'bg-info'"></div>
+																		</div>
+																	}
+																</td>
+															</tr>
+															@if (isRowExpanded('resource:' + row.item.className)) {
+																@for (share of row.plans; track share.planId) {
+																	<tr>
+																		<td class="ps-4"><a class="link-light link-underline-opacity-0 link-underline-opacity-75-hover" role="button" (click)="openPlan(share.planId)">{{ share.name }}</a></td>
+																		<td class="text-end text-nowrap text-secondary">{{ rateFormatter.rate(share.amount, row.item) }}</td>
+																	</tr>
+																}
+															}
+														} @empty {
+															<tr><td class="text-secondary fst-italic">{{ fo.resources.length === 0 ? 'No raw resources in this version.' : 'These plans use no raw resources.' }}</td></tr>
+														}
+													} @else if (visiblePoolStatus(); as statuses) {
+														@for (status of statuses; track status.item.className) {
+															<tr class="pool-row" [class.resource-off]="status.disabled">
+																<td colspan="2">
+																	<div class="pool-head">
+																		<span class="pool-name" [class.text-secondary]="rateFormatter.isZero(status.usedByPlan)">
+																			<game-icon [hash]="status.item.icon" [size]="18"></game-icon>
+																			<span class="text-truncate">{{ status.item.name }}</span><mod-label class="ms-1" [mod]="status.item.mod"/>
+																		</span>
+																		<span class="pool-amount">
+																			<span [class.text-secondary]="rateFormatter.isZero(status.usedByPlan)" [class.text-danger]="status.overUse">{{ rateFormatter.rate(status.usedByPlan, status.item) }}</span>
+																			<span class="text-secondary">/ {{ status.disabled ? 'off' : status.available === null ? '∞' : rateFormatter.rate(status.available, status.item) }}</span>
+																		</span>
+																	</div>
+																	@if (status.limit !== null && !status.disabled) {
+																		<div class="pool-bar" [tooltip]="poolTooltip(status)" container="body" placement="top">
+																			<div class="pool-others" [style.width.%]="poolShare(status.usedByOthers, status.limit) * 100"></div>
+																			<div [class]="status.overUse ? 'bg-danger' : 'bg-info'" [style.width.%]="poolShare(status.usedByPlan, status.limit) * 100"></div>
+																		</div>
+																		<div class="pool-caption">
+																			<span>others {{ rateFormatter.rate(status.usedByOthers, status.item) }}</span>
+																			<span>pool {{ rateFormatter.rate(status.limit, status.item) }}</span>
+																		</div>
+																	}
+																</td>
+															</tr>
+														} @empty {
+															<tr><td class="text-secondary fst-italic">此方案不使用原材料。</td></tr>
+														}
+													} @else {
+														@for (row of visibleResources(); track row.item.className) {
+															<tr [class.resource-off]="row.disabled" [class.has-limit-bar]="!!limitFraction(row)">
+																<td>
+																	<div class="d-flex align-items-center gap-1">
+																		<span class="d-inline-flex align-items-center gap-1" [class.text-secondary]="rateFormatter.isZero(row.used)">
+																			<game-icon [hash]="row.item.icon" [size]="18"></game-icon>
+																			{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/>
+																		</span>
+																		<go-to-node class="ms-auto" [nodeIds]="row.nodeIds"></go-to-node>
+																	</div>
+																</td>
+																<td class="text-end">
+																	<span class="text-nowrap" [class.text-secondary]="rateFormatter.isZero(row.used)" [class.text-danger]="exceedsLimit(row)">{{ rateFormatter.rate(row.used, row.item) }}</span>&ngsp;
+																	<small class="text-secondary d-block">{{ limitText(row) }}</small>
+																	@if (limitFraction(row); as fraction) {
+																		<div class="limit-bar">
+																			<div [style.width.%]="fraction * 100" [class]="exceedsLimit(row) ? 'bg-danger' : 'bg-info'"></div>
+																		</div>
+																	}
+																</td>
+															</tr>
+														} @empty {
+															<tr><td class="text-secondary fst-italic">{{ resources().length === 0 ? 'No raw resources in this version.' : 'This plan uses no raw resources.' }}</td></tr>
+														}
+													}
+													@if (unusedResourceCount() > 0) {
+														<tr>
+															<td colspan="2" class="p-0">
+																<button type="button" class="btn btn-sm btn-link w-100 text-start text-decoration-none" [attr.aria-expanded]="showUnusedResources()" (click)="toggleUnusedResources()">{{ showUnusedResources() ? '隐藏未使用的资源' : '+' + unusedResourceCount() + ' 项未使用' }}</button>
+															</td>
+														</tr>
+													}
+												</tbody>
+											</table>
+											@if (conversionUsed() !== null) {
+												<div class="conversion-note d-flex align-items-center gap-2 px-2 py-1 small" [class.text-secondary]="!conversionUsed()">
+													<fa-icon [icon]="faRecycle" [fixedWidth]="true"></fa-icon>
+													<span class="flex-grow-1">资源转化</span>
+													@if (conversionUsed()) {
+														<span class="text-info fw-semibold">已用</span>
+													} @else {
+														<span>未使用</span>
+													}
+												</div>
+											}
+										}
+
+										@case ('artifacts') {
+											@if (folderOverview(); as fo) {
+												<table class="table table-dark table-sm align-middle mb-0 table-stack-sm">
+													<thead>
+														<tr>
+															<th>方案</th>
+															<th class="text-end" style="width: 70px;"><game-icon [hash]="sloopIcon()" [size]="18" alt="Somersloops"></game-icon></th>
+															<th class="text-end" style="width: 70px;"><game-icon [hash]="shardIcon()" [size]="18" alt="Power shards"></game-icon></th>
+														</tr>
+													</thead>
+													<tbody>
+														@for (plan of fo.plans; track plan.planId) {
+															<tr>
+																<td class="stack-full"><a class="link-light link-underline-opacity-0 link-underline-opacity-75-hover" role="button" (click)="openPlan(plan.planId)">{{ plan.name }}</a></td>
+																<td class="text-end" data-label="索莫晶体" [class.text-secondary]="plan.sloops === 0">{{ plan.sloops }}</td>
+																<td class="text-end" data-label="能量碎片" [class.text-secondary]="plan.shards === 0">{{ plan.shards }}</td>
+															</tr>
+														} @empty {
+															<tr><td colspan="3" class="text-secondary fst-italic">此文件夹中还没有方案。</td></tr>
+														}
+													</tbody>
+													@if (fo.plans.length > 0) {
+														<tfoot>
+															<tr class="fw-semibold">
+																<td>合计</td>
+																<td class="text-end">{{ fo.sloops }}</td>
+																<td class="text-end">{{ fo.shards }}</td>
+															</tr>
+														</tfoot>
+													}
+												</table>
+											} @else {
+												<table class="table table-dark table-sm align-middle mb-0">
+													<tbody>
+														<tr>
+															<td>
+																<span class="d-inline-flex align-items-center gap-1">
+																	<game-icon [hash]="sloopIcon()" [size]="18" alt="Somersloop"></game-icon>
+																	索莫晶体
+																</span>
+															</td>
+															<td class="text-end" [class.text-secondary]="buildCost().sloops === 0">{{ buildCost().sloops }}</td>
+														</tr>
+														<tr>
+															<td>
+																<span class="d-inline-flex align-items-center gap-1">
+																	<game-icon [hash]="shardIcon()" [size]="18" alt="Power Shard"></game-icon>
+																	能量碎片
+																</span>
+															</td>
+															<td class="text-end" [class.text-secondary]="buildCost().shards === 0">{{ buildCost().shards }}</td>
+														</tr>
+													</tbody>
+												</table>
+											}
+										}
+
+										@case ('production') {
+											<table class="table table-dark table-sm align-middle mb-0">
+												<tbody>
+													@if (folderOverview(); as fo) {
+														@for (row of fo.production; track row.kind + row.item.className) {
+															<tr (click)="toggleRow('production:' + row.kind + row.item.className)" style="cursor: pointer;">
+																<td>
+																	<span class="d-inline-flex flex-wrap align-items-center gap-1">
+																		<fa-icon [icon]="isRowExpanded('production:' + row.kind + row.item.className) ? faChevronDown : faChevronRight" [fixedWidth]="true" class="text-secondary small"></fa-icon>
+																		<game-icon [hash]="row.item.icon" [size]="18"></game-icon>
+																		{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/>
+																		@if (row.kind === 'byproduct') {
+																			<span class="badge text-bg-secondary">副产物</span>
+																		} @else if (row.kind === 'sink') {
+																			<span class="badge text-bg-secondary">已回收</span>
+																		}
+																	</span>
+																</td>
+																<td class="text-end text-nowrap" [class.text-success]="row.kind === 'product'">{{ rateFormatter.rate(row.amount, row.item) }}</td>
+															</tr>
+															@if (isRowExpanded('production:' + row.kind + row.item.className)) {
+																@for (share of row.plans; track share.planId) {
+																	<tr>
+																		<td class="ps-4"><a class="link-light link-underline-opacity-0 link-underline-opacity-75-hover" role="button" (click)="openPlan(share.planId)">{{ share.name }}</a></td>
+																		<td class="text-end text-nowrap text-secondary">{{ rateFormatter.rate(share.amount, row.item) }}</td>
+																	</tr>
+																}
+															}
+														} @empty {
+															<tr><td class="text-secondary fst-italic">
+																@if (hasFolderGraphs()) {
+																	@if (rateFormatter.isZero(fo.powerProduction)) {
+																		这些方案不生产物品。
+																	} @else {
+																		这些方案不生产物品，仅发电 {{ rateFormatter.power(fo.powerProduction) }}。
+																	}
+																} @else {
+																	计算这些方案后可查看产量。
+																}
+															</td></tr>
+														}
+														@if (sinkPointsOf(fo.production); as points) {
+															<tr class="fw-semibold">
+																<td>AWESOME 回收器积分</td>
+																<td class="text-end text-nowrap text-success">{{ rateFormatter.amount(points) }} 积分/分钟</td>
+															</tr>
+														}
+													} @else {
+														@for (row of production(); track row.kind + row.item.className) {
+															<tr>
+																<td>
+																	<div class="d-flex align-items-center gap-1">
+																		<span class="d-inline-flex flex-wrap align-items-center gap-1">
+																			<game-icon [hash]="row.item.icon" [size]="18"></game-icon>
+																			{{ row.item.name }}<mod-label class="ms-1" [mod]="row.item.mod"/>
+																			@if (row.kind === 'byproduct') {
+																				<span class="badge text-bg-secondary">副产物</span>
+																			} @else if (row.kind === 'sink') {
+																				<span class="badge text-bg-secondary">已回收</span>
+																			}
+																		</span>
+																		<go-to-node class="ms-auto" [nodeIds]="row.nodeIds"></go-to-node>
+																	</div>
+																</td>
+																<td class="text-end text-nowrap" [class.text-success]="row.kind === 'product'">{{ rateFormatter.rate(row.amount, row.item) }}</td>
+															</tr>
+														} @empty {
+															<tr><td class="text-secondary fst-italic">
+																@if (hasGraph()) {
+																	@if (rateFormatter.isZero(power().production)) {
+																		此方案不生产物品。
+																	} @else {
+																		此方案不生产物品，仅发电 {{ rateFormatter.power(power().production) }}。
+																	}
+																} @else {
+																	计算此方案后可查看产量。
+																}
+															</td></tr>
+														}
+														@if (sinkPointsOf(production()); as points) {
+															<tr class="fw-semibold">
+																<td>AWESOME 回收器积分</td>
+																<td class="text-end text-nowrap text-success">{{ rateFormatter.amount(points) }} 积分/分钟</td>
+															</tr>
+														}
+													}
+												</tbody>
+											</table>
+										}
+
+										@case ('buildings') {
+											<table class="table table-dark table-sm align-middle mb-0">
+												<tbody>
+													@if (folderOverview(); as fo) {
+														@for (row of fo.buildings; track row.key) {
+															<tr (click)="toggleRow('building:' + row.key)" style="cursor: pointer;">
+																<td>
+																	<span class="d-inline-flex align-items-center gap-1">
+																		<fa-icon [icon]="isRowExpanded('building:' + row.key) ? faChevronDown : faChevronRight" [fixedWidth]="true" class="text-secondary small"></fa-icon>
+																		<game-icon [hash]="row.icon" [size]="18"></game-icon>
+																		{{ row.name }}<mod-label class="ms-1" [of]="row.key"/>
+																	</span>
+																</td>
+																<td class="text-end">{{ rateFormatter.amount(row.machines) }}</td>
+															</tr>
+															@if (isRowExpanded('building:' + row.key)) {
+																@for (share of row.plans; track share.planId) {
+																	<tr>
+																		<td class="ps-4"><a class="link-light link-underline-opacity-0 link-underline-opacity-75-hover" role="button" (click)="openPlan(share.planId)">{{ share.name }}</a></td>
+																		<td class="text-end text-secondary">{{ rateFormatter.amount(share.amount) }}</td>
+																	</tr>
+																}
+															}
+														} @empty {
+															<tr><td class="text-secondary fst-italic">计算这些方案以查看所需建筑。</td></tr>
+														}
+													} @else {
+														@for (row of buildings(); track row.key) {
+															<tr>
+																<td>
+																	<div class="d-flex align-items-center gap-1">
+																		<span class="d-inline-flex align-items-center gap-1">
+																			<game-icon [hash]="row.icon" [size]="18"></game-icon>
+																			@if (row.kind === 'subplan') {
+																				<span class="text-secondary">子方案：</span>
+																			}
+																			{{ row.name }}<mod-label class="ms-1" [of]="row.key"/>
+																		</span>
+																		<built-mark [built]="row.builtMachines" [total]="row.machines"></built-mark>
+																		<go-to-node class="ms-auto" [nodeIds]="row.nodeIds"></go-to-node>
+																	</div>
+																</td>
+																<td class="text-end">{{ rateFormatter.amount(row.machines) }}</td>
+															</tr>
+														} @empty {
+															<tr><td class="text-secondary fst-italic">计算此方案以查看所需建筑。</td></tr>
+														}
+													}
+												</tbody>
+												@if (folderOverview(); as fo) {
+													@if (fo.buildings.length > 0) {
+														<tfoot>
+															<tr class="fw-semibold">
+																<td>合计</td>
+																<td class="text-end">{{ rateFormatter.amount(fo.totalBuildings) }}</td>
+															</tr>
+														</tfoot>
+													}
+												} @else if (buildings().length > 0) {
+													<tfoot>
+														<tr class="fw-semibold">
+															<td>
+																<span class="d-inline-flex align-items-center gap-1">
+																	合计
+																	<built-mark [built]="buildCost().builtMachines" [total]="buildCost().machines"></built-mark>
+																</span>
+															</td>
+															<td class="text-end">{{ rateFormatter.amount(buildCost().machines) }}</td>
+														</tr>
+													</tfoot>
+												}
+											</table>
+										}
+
+										@case ('power') {
+											@if (folderOverview(); as fo) {
+												<table class="table table-dark table-sm align-middle mb-0 table-stack-sm">
+													<thead>
+														<tr>
+															<th>方案</th>
+															<th class="text-end" style="width: 90px;">用量</th>
+															<th class="text-end" style="width: 90px;">已产出</th>
+															<th class="text-end" style="width: 90px;">净差</th>
+														</tr>
+													</thead>
+													<tbody>
+														@for (plan of fo.plans; track plan.planId) {
+															<tr>
+																<td class="stack-full">
+																	<a class="link-light link-underline-opacity-0 link-underline-opacity-75-hover" role="button" (click)="openPlan(plan.planId)">{{ plan.name }}</a>
+																	@if (plan.failed) {
+																		<span class="badge text-bg-danger ms-1" title="上次计算失败，以下数值来自最近一次成功的结果。">计算失败</span>
+																	} @else if (plan.outdated) {
+																		<span class="badge text-bg-warning ms-1" title="自上次计算后设置或共享资源已发生变化">待重算</span>
+																	}
+																</td>
+																<td class="text-end text-nowrap text-warning" data-label="用量"><power-draw [draw]="plan.consumption"></power-draw></td>
+																<td class="text-end text-nowrap" data-label="已产出" [class]="rateFormatter.isZero(plan.production) ? 'text-secondary' : 'text-success'">{{ rateFormatter.power(plan.production) }}</td>
+																<td class="text-end text-nowrap" data-label="净差" [class]="isSurplus(plan.net) ? 'text-success' : rateFormatter.isZero(plan.production) ? 'text-secondary' : 'text-warning'"><power-draw [draw]="plan.net" sign="net"></power-draw></td>
+															</tr>
+														} @empty {
+															<tr><td colspan="4" class="text-secondary fst-italic">此文件夹中还没有方案。</td></tr>
+														}
+													</tbody>
+													@if (fo.plans.length > 0) {
+														<tfoot>
+															<tr class="fw-semibold">
+																<td>合计</td>
+																<td class="text-end text-nowrap text-warning"><power-draw [draw]="fo.consumption"></power-draw></td>
+																<td class="text-end text-nowrap" [class]="rateFormatter.isZero(fo.powerProduction) ? 'text-secondary' : 'text-success'">{{ rateFormatter.power(fo.powerProduction) }}</td>
+																<td class="text-end text-nowrap" [class]="isSurplus(folderNetPower()) ? 'text-success' : 'text-warning'"><power-draw [draw]="folderNetPower()" sign="net"></power-draw></td>
+															</tr>
+														</tfoot>
+													}
+												</table>
+											} @else if (rateFormatter.isZero(power().production) && !rateFormatter.isZero(power().consumption.average)) {
+												<div class="p-2"><power-needed-note [draw]="power().consumption"></power-needed-note></div>
+											} @else {
+												<table class="table table-dark table-sm align-middle mb-0">
+													<tbody>
+														<tr>
+															<td>消耗</td>
+															<td class="text-end text-nowrap text-warning"><power-draw [draw]="power().consumption"></power-draw></td>
+														</tr>
+														<tr>
+															<td>生产</td>
+															<td class="text-end text-nowrap" [class]="rateFormatter.isZero(power().production) ? 'text-secondary' : 'text-success'">{{ rateFormatter.power(power().production) }}</td>
+														</tr>
+														<tr class="fw-semibold">
+															<td>净差</td>
+															<td class="text-end text-nowrap" [class]="netIsSurplus() ? 'text-success' : 'text-warning'"><power-draw [draw]="power().net" sign="net"></power-draw></td>
+														</tr>
+													</tbody>
+												</table>
+											}
+										}
+
+										@case ('recipes') {
+											<table class="table table-dark table-sm align-middle mb-0">
+												<tbody>
+													@if (folderOverview()) {
+														@for (row of folderRecipes(); track row.recipe.className) {
+															<tr (click)="toggleRow('recipe:' + row.recipe.className)" style="cursor: pointer;">
+																<td>
+																	<span class="d-inline-flex align-items-center gap-1">
+																		<fa-icon [icon]="isRowExpanded('recipe:' + row.recipe.className) ? faChevronDown : faChevronRight" [fixedWidth]="true" class="text-secondary small"></fa-icon>
+																		<game-icon [hash]="row.recipe.products[0]?.item?.icon ?? null" [size]="18"></game-icon>
+																		{{ row.recipe.name }}<mod-label class="ms-1" [mod]="row.recipe.mod"/>
+																		@if (row.recipe.alternate && showAllRecipes()) {
+																			<span class="badge text-bg-secondary">替代</span>
+																		}
+																	</span>
+																</td>
+																<td class="text-end">{{ rateFormatter.amount(row.machines) }}×</td>
+															</tr>
+															@if (isRowExpanded('recipe:' + row.recipe.className)) {
+																@for (share of row.plans; track share.planId) {
+																	<tr>
+																		<td class="ps-4"><a class="link-light link-underline-opacity-0 link-underline-opacity-75-hover" role="button" (click)="openPlan(share.planId)">{{ share.name }}</a></td>
+																		<td class="text-end text-secondary">{{ rateFormatter.amount(share.amount) }}×</td>
+																	</tr>
+																}
+															}
+														} @empty {
+															<tr><td class="text-secondary fst-italic">{{ showAllRecipes() ? 'Calculate the plans to see their recipes.' : 'No alternate recipes in use.' }}</td></tr>
+														}
+													} @else {
+														@for (row of recipes(); track row.recipe.className) {
+															<tr>
+																<td>
+																	<div class="d-flex align-items-center gap-1">
+																		<span class="d-inline-flex align-items-center gap-1">
+																			<game-icon [hash]="row.recipe.products[0]?.item?.icon ?? null" [size]="18"></game-icon>
+																			{{ row.recipe.name }}<mod-label class="ms-1" [mod]="row.recipe.mod"/>
+																			@if (row.recipe.alternate && showAllRecipes()) {
+																				<span class="badge text-bg-secondary">替代</span>
+																			}
+																		</span>
+																		<built-mark [built]="row.builtMachines" [total]="row.machines"></built-mark>
+																		<go-to-node class="ms-auto" [nodeIds]="row.nodeIds"></go-to-node>
+																	</div>
+																</td>
+																<td class="text-end">{{ rateFormatter.amount(row.machines) }}×</td>
+															</tr>
+														} @empty {
+															<tr><td class="text-secondary fst-italic">{{ showAllRecipes() ? 'Calculate the plan to see its recipes.' : 'No alternate recipes in use.' }}</td></tr>
+														}
+													}
+												</tbody>
+											</table>
+										}
+
+									}
+								</div>
+							}
+						</collapsible-card>
+					</div>
+				}
+			</div>
+		</div>
+	}
+
+</div>

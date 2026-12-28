@@ -1,0 +1,136 @@
+<div class="p-2 d-flex flex-column gap-2">
+
+	<div class="card">
+		<div class="card-header d-flex align-items-center gap-2 py-1 px-2">
+			@if (iconHash; as hash) {
+				<game-icon [hash]="hash" [size]="20"></game-icon>
+			} @else {
+				<span class="text-secondary"><fa-icon [icon]="faDiagramProject"></fa-icon></span>
+			}
+			<span class="fw-semibold flex-grow-1 text-truncate" [title]="displayName">{{ displayName }}</span>
+			<span class="badge text-bg-secondary">子方案</span>
+			<go-to-node [nodeIds]="[node.id]" placement="left"></go-to-node>
+			<button
+				class="btn btn-sm btn-outline-primary py-0 px-1 flex-shrink-0"
+				type="button"
+				[disabled]="!subplanExists"
+				tooltip="打开子方案" container="body" placement="left"
+				(click)="openSubplan()"
+			><fa-icon [icon]="faArrowUpRightFromSquare" [fixedWidth]="true"></fa-icon><span class="visually-hidden">打开子方案</span></button>
+			@if (!readOnly) {
+				<button
+					class="btn btn-sm btn-outline-secondary py-0 px-1 flex-shrink-0"
+					type="button"
+					[disabled]="!subplanExists"
+					tooltip="解包：把子方案里的节点放进当前方案" container="body" placement="left"
+					(click)="unpack()"
+				><fa-icon [icon]="faBoxOpen" [fixedWidth]="true"></fa-icon><span class="visually-hidden">解包子方案</span></button>
+			}
+			<inspector-menu-button/>
+		</div>
+		<div class="card-body p-2 d-flex flex-column gap-2">
+
+			<div class="info-row">
+				<label class="text-secondary mb-0 text-nowrap" for="subplan-sizing">尺寸</label>
+				<select
+					id="subplan-sizing"
+					class="form-select form-select-sm bg-dark text-light border-secondary"
+					[(ngModel)]="sizing"
+					(ngModelChange)="onSizingChange()"
+					[disabled]="readOnly"
+				>
+					@for (option of sizingOptions; track option.sizing) {
+						<option [value]="option.sizing">{{ option.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="small text-secondary">{{ sizingDescription }}</div>
+
+			@if (node.sizing === 'fixed') {
+				<div class="info-row">
+					<label class="text-secondary small mb-0" for="subplan-build-count">份数</label>
+					<div class="input-group input-group-sm build-count flex-nowrap">
+						<input
+							id="subplan-build-count"
+							numberInput
+							class="form-control form-control-sm bg-dark text-light border-secondary"
+							[(ngModel)]="buildCount"
+							(ngModelChange)="onBuildCountChange()"
+							[disabled]="readOnly"
+							min="1"
+							integer
+						>
+						<span class="input-group-text bg-dark text-secondary border-secondary">×</span>
+					</div>
+					<span class="text-secondary small">在此方案中</span>
+				</div>
+			} @else if (node.idle) {
+				<div class="small text-warning">未使用：该方案上次计算没有用到它。</div>
+			} @else if (node.sizing === 'copies') {
+				<div class="small"><strong>{{ node.buildCount === 1 ? '1 copy' : node.buildCount + ' copies' }}</strong> 在此方案中。</div>
+			} @else if (node.buildCount > 1) {
+				<div class="small"><strong>{{ node.buildCount === 1 ? '1 copy' : node.buildCount + ' copies' }}</strong> 在此方案中。</div>
+			}
+
+			@if (isEmpty) {
+				<div class="fst-italic text-secondary small">子方案还没有生产内容。打开它添加要生产的物品。</div>
+			} @else {
+				@for (section of sections; track section.key) {
+					@if (section.rows.length > 0) {
+						<div>
+							<div class="io-row io-head text-secondary mb-1" [class.with-total]="showTotals">
+								<span></span>
+								<span>{{ section.label }}</span>
+								<span class="text-end">{{ showTotals ? 'per copy' : '' }}</span>
+								@if (showTotals) {
+									<span class="io-total">合计</span>
+								}
+							</div>
+							<div class="io-list">
+								@for (entry of section.rows; track entry.item.className; let i = $index) {
+									<div class="io-row" [class.with-total]="showTotals">
+										<game-icon [hash]="entry.item.icon" [size]="20"></game-icon>
+										<span class="io-name text-truncate" [title]="entry.item.name">{{ entry.item.name }}</span>
+										@if (ratesEditable) {
+											<div class="input-group input-group-sm flex-nowrap io-rate">
+												<input
+													numberInput
+													class="form-control form-control-sm bg-dark text-light border-secondary"
+													[attr.aria-label]="entry.item.name + ' ' + section.label"
+													[precision]="node.sizing === 'follows' ? 'amount' : null"
+													[(ngModel)]="entry.rate"
+													(ngModelChange)="onRateChange(section, i)"
+													min="0"
+												>
+												<span class="input-group-text bg-dark text-secondary border-secondary">{{ rateFormatter.unit(entry.item) }}</span>
+											</div>
+										} @else {
+											<span class="io-fixed-rate small">{{ rateText(entry) }}</span>
+										}
+										@if (showTotals) {
+											<span class="io-total small text-secondary">{{ totalText(entry) }}</span>
+										}
+									</div>
+								}
+							</div>
+						</div>
+					}
+				}
+				@if (ratesEditable) {
+					<div class="small text-secondary">
+						Typing a rate resizes the subplan itself, everything in it by the same factor.@if (node.sizing === 'follows') { Its size then becomes Set count, so the next calculation of this plan keeps it.}
+					</div>
+				}
+			}
+
+			@if (totals; as subplanTotals) {
+				<div class="totals small text-secondary">
+					@for (part of totalsText(subplanTotals); track part) {
+						<span>{{ part }}</span>
+					}
+				</div>
+			}
+
+		</div>
+	</div>
+</div>

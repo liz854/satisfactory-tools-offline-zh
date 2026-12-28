@@ -1,0 +1,157 @@
+import {Injectable} from '@angular/core';
+import {Formulas} from '@src/Model/Planner/Formulas';
+import {GraphEdge} from '@src/Model/Planner/Graph/GraphEdge';
+import {MachineBuilder} from '@src/Model/Planner/MachineBuilder';
+import {GeneratorNode} from '@src/Model/Planner/Solver/Response/GeneratorNode';
+import {InputNode} from '@src/Model/Planner/Solver/Response/InputNode';
+import {ItemAmountNode} from '@src/Model/Planner/Solver/Response/ItemAmountNode';
+import {MineNode} from '@src/Model/Planner/Solver/Response/MineNode';
+import {Node} from '@src/Model/Planner/Solver/Response/Node';
+import {NodeIO} from '@src/Model/Planner/Solver/Response/NodeIO';
+import {RecipeNode} from '@src/Model/Planner/Solver/Response/RecipeNode';
+
+/** Resizing is a manual edit, so replacements come back locked - except withAmount, which serves elastic bookkeeping. */
+@Injectable({providedIn: 'root'})
+export class NodeResizer
+{
+
+	public constructor(private readonly builder: MachineBuilder)
+	{
+	}
+
+	public isResizable(node: Node): boolean
+	{
+		return node instanceof RecipeNode || node instanceof GeneratorNode || node instanceof ItemAmountNode;
+	}
+
+	public increasedOutput(node: Node, itemClassName: string, addition: number): Node | null
+	{
+		if (node instanceof RecipeNode) {
+			const product = node.recipe.products.find(entry => entry.item.className === itemClassName);
+			const perCycle = (product?.amount ?? 0) * Formulas.referenceCycles(node.recipe, node.machine);
+			if (perCycle <= 0) {
+				return null;
+			}
+			const build = {...node.build, custom: false};
+			const output = (this.outputTotal(node, itemClassName) + addition) / perCycle;
+			return this.rebuiltRecipe(node, this.builder.targetForOutput(build, output, node.machine));
+		}
+		if (node instanceof GeneratorNode) {
+			if (node.fuel.byproduct?.className !== itemClassName) {
+				return null;
+			}
+			const perMachine = Formulas.generatorBurnRate(node.generator, node.fuel, node.clockSpeed) * node.fuel.byproductAmount;
+			if (perMachine <= 0) {
+				return null;
+			}
+			return this.placed(node, new GeneratorNode(node.id, (this.outputTotal(node, itemClassName) + addition) / perMachine, node.generator, node.fuel, node.clockSpeed), true);
+		}
+		// Only the producing item nodes qualify - their amount IS the output rate.
+		if ((node instanceof InputNode || node instanceof MineNode) && node.item.className === itemClassName) {
+			return this.replacedItemNode(node, node.amount + addition, true);
+		}
+		return null;
+	}
+
+	public scaled(node: Node, factor: number): Node | null
+	{
+		if (factor <= 0) {
+			return null;
+		}
+		if (node instanceof RecipeNode) {
+			return this.rebuiltRecipe(node, node.target * factor);
+		}
+		if (node instanceof GeneratorNode) {
+			return this.placed(node, new GeneratorNode(node.id, node.amount * factor, node.generator, node.fuel, node.clockSpeed), true);
+		}
+		if (node instanceof ItemAmountNode) {
+			return this.replacedItemNode(node, node.amount * factor, true);
+		}
+		return null;
+	}
+
+	/** Elastic bookkeeping, not a user edit: keeps the lock state. */
+	public withAmount(node: ItemAmountNode, amount: number): ItemAmountNode
+	{
+		return this.replacedItemNode(node, amount, node.locked);
+	}
+
+	/** Recipes are left to their own editor. Pass another `id` for a separate copy, which node splitting needs. */
+	public withSize(node: Node, size: number, id: string = node.id): Node | null
+	{
+		if (size <= 0) {
+			return null;
+		}
+		if (node instanceof GeneratorNode) {
+			return this.placed(node, new GeneratorNode(id, size, node.generator, node.fuel, node.clockSpeed), true);
+		}
+		if (node instanceof ItemAmountNode) {
+			return this.replacedItemNode(node, size, true, id);
+		}
+		return null;
+	}
+
+	public withGenerator(node: GeneratorNode, amount: number, clockSpeed: number): GeneratorNode | null
+	{
+		if (amount <= 0 || clockSpeed <= 0) {
+			return null;
+		}
+		return this.placed(node, new GeneratorNode(node.id, amount, node.generator, node.fuel, clockSpeed), true);
+	}
+
+	public edgeRatios(node: Node, edges: GraphEdge[]): number[]
+	{
+		const ratios: number[] = [];
+		this.collectRatios(node.outputs, edges.filter(edge => edge.sourceId === node.id), ratios);
+		this.collectRatios(node.inputs, edges.filter(edge => edge.targetId === node.id), ratios);
+		return ratios;
+	}
+
+	private collectRatios(ios: NodeIO[], nodeEdges: GraphEdge[], ratios: number[]): void
+	{
+		const configured = new Map<string, number>();
+		ios.forEach(io => configured.set(io.item.className, (configured.get(io.item.className) ?? 0) + io.maxAmount));
+
+		const connected = new Map<string, number>();
+		nodeEdges.forEach(edge => connected.set(edge.itemClassName, (connected.get(edge.itemClassName) ?? 0) + edge.amount));
+
+		connected.forEach((flow, itemClassName) => {
+			const config = configured.get(itemClassName) ?? 0;
+			if (config > 1e-9) {
+				ratios.push(flow / config);
+			}
+		});
+	}
+
+	/** Pinned rows (sloops, shards) are kept and only the rest is rebuilt; a custom build turns automatic. */
+	private rebuiltRecipe(node: RecipeNode, target: number): RecipeNode | null
+	{
+		if (target <= 0) {
+			return null;
+		}
+		return this.placed(node, this.builder.node(node.id, target, this.builder.fitted(node.build, target), node.machine, node.recipe), true);
+	}
+
+	private outputTotal(node: Node, itemClassName: string): number
+	{
+		return node.outputs
+			.filter(io => io.item.className === itemClassName)
+			.reduce((sum, io) => sum + io.maxAmount, 0);
+	}
+
+	private replacedItemNode(node: ItemAmountNode, amount: number, locked: boolean, id: string = node.id): ItemAmountNode
+	{
+		return this.placed(node, node.withAmount(id, amount), locked);
+	}
+
+	private placed<T extends Node>(original: Node, replacement: T, locked: boolean): T
+	{
+		replacement.x = original.x;
+		replacement.y = original.y;
+		replacement.locked = locked;
+		// Resizing a built node does not un-build it - the done marker stays.
+		replacement.done = original.done;
+		return replacement;
+	}
+
+}

@@ -1,0 +1,124 @@
+// Superhero 5.2.0
+// Bootswatch
+
+// Lato is bundled (styles.scss) - the desktop app has to work offline.
+$web-font-path: false !default;
+@if $web-font-path {
+	@import url($web-font-path);
+}
+
+.btn {
+	@each $color, $value in $theme-colors {
+		&-#{$color} {
+			@if $enable-gradients {
+				background: $value linear-gradient(180deg, mix($white, $value, 15%), $value) repeat-x;
+			} @else {
+				background-color: $value;
+			}
+		}
+	}
+}
+
+.dropdown-menu {
+	font-size: $font-size-sm;
+}
+
+.dropdown-header {
+	font-size: $font-size-sm;
+}
+
+.blockquote-footer {
+	color: $body-color;
+}
+
+.table {
+	font-size: $font-size-sm;
+
+	.thead-dark th {
+		color: $white;
+	}
+
+	a:not(.btn) {
+		color: $white;
+		text-decoration: underline;
+	}
+
+	.dropdown-menu a {
+		text-decoration: none;
+	}
+
+	.text-muted {
+		color: $text-muted;
+	}
+}
+
+label,
+.radio label,
+.checkbox label,
+.help-block {
+	font-size: $font-size-sm;
+}
+
+.form-floating {
+	label {
+		color: $input-placeholder-color;
+	}
+}
+
+.nav-tabs,
+.nav-pills {
+	.nav-link,
+	.nav-link:hover {
+		color: $body-color;
+	}
+
+	.nav-link.disabled {
+		color: $nav-link-disabled-color;
+	}
+}
+
+.page-link:hover,
+.page-link:focus {
+	color: $white;
+	text-decoration: none;
+}
+
+.alert {
+	color: $white;
+	border: none;
+
+	a,
+	.alert-link {
+		color: $white;
+		text-decoration: underline;
+	}
+
+	@each $color, $value in $theme-colors {
+		&-#{$color} {
+			@if $enable-gradients {
+				background: $value linear-gradient(180deg, mix($white, $value, 15%), $value) repeat-x;
+			} @else {
+				background-color: $value;
+			}
+		}
+	}
+}
+
+.badge {
+	&-warning,
+	&-info {
+		color: $white;
+	}
+}
+
+.popover-header {
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+}
+
+.modal {
+	&-header,
+	&-footer {
+		background-color: $table-hover-bg;
+	}
+}

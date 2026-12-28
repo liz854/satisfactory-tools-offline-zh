@@ -1,0 +1,1127 @@
+// Bundled rather than from Google Fonts, so the desktop app has it offline.
+@import "@fontsource/lato/300.css";
+@import "@fontsource/lato/400.css";
+@import "@fontsource/lato/700.css";
+@import "theme/bootstrap";
+@import "leaflet/dist/leaflet.css";
+
+// Tooltips are non-interactive; without this a tooltip rendered next to its
+// trigger can steal the hover and flicker in a show/hide loop.
+.tooltip {
+	pointer-events: none;
+
+	.tooltip-inner {
+		color: #fff;
+	}
+
+	// Gap so the arrow touches the trigger instead of clipping into it.
+	&.bs-tooltip-end { margin-left: 6px; }
+	&.bs-tooltip-start { margin-left: -6px; }
+	&.bs-tooltip-bottom { margin-top: 6px; }
+	&.bs-tooltip-top { margin-top: -6px; }
+}
+
+// Crossing an icon's edge fires mouseout/mouseover on the tooltip host (ngx-bootstrap's
+// hover trigger) and the tooltip flickers.
+fa-icon {
+	pointer-events: none;
+}
+
+// Body-positioned tooltips/menus use whole-pixel offsets, so one hugging the right edge can
+// poke out by a fraction and flash a horizontal scrollbar. Nothing scrolls sideways at page level.
+html {
+	overflow-x: clip;
+}
+
+:root {
+	--sf-primary-light: #{tint-color($primary, 40%)};
+	--sf-orange-dark: #{$sf-orange-dark};
+	--sf-orange-text: #{$sf-orange-text};
+	--sf-success-dark: #{$sf-success-dark};
+	--sf-muted: #{$body-secondary-color};
+	// White text and icons on it reach 5.1:1 ($blue was 2.9:1).
+	--sf-blue: #2f6fb8;
+	--sf-blue-hover: #285f9e;
+}
+
+// The lighter slate surfaces (card headers, dialogs, menus, fields) need lighter muted text and links for 4.5:1.
+.card-header,
+.card-footer,
+info-note,
+.modal-content,
+.dropdown-menu,
+.popover,
+.toast,
+.list-group-item,
+.form-control,
+.form-select,
+.input-group-text,
+.sf-surface-light {
+	--sf-muted: #cbd4dd;
+	--bs-secondary-color: #cbd4dd;
+	--bs-link-color: #f9caa8;
+	--bs-link-color-rgb: 249, 202, 168;
+	--bs-link-hover-color: #fcdfca;
+	--bs-link-hover-color-rgb: 252, 223, 202;
+}
+
+// Site page titles (PageFrameComponent and pages with their own header).
+.page-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.75rem 0 0.35rem;
+	font-size: 2rem;
+	font-weight: 500;
+	line-height: 1.2;
+}
+
+// App-like selection: a click-drag or double-click anywhere would otherwise highlight labels,
+// icons and buttons. Text that is worth copying opts back in with `.selectable`.
+// The arrow cursor stops plain text from showing the text-selection I-beam it can no longer select.
+body {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	cursor: default;
+}
+
+// WebKit (the macOS desktop webview) makes fields read-only when an ancestor turns selection off,
+// so they opt back in explicitly; `cursor: auto` restores the I-beam the body rule replaced.
+// Error alerts are selectable so their text can be pasted into a bug report.
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+.selectable,
+.alert-danger,
+code,
+pre {
+	-webkit-user-select: text;
+	user-select: text;
+	-webkit-touch-callout: default;
+}
+
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+.selectable,
+.alert-danger {
+	cursor: auto;
+}
+
+// Buttons inside selectable text (an alert's Retry) stay buttons.
+:is(.selectable, .alert-danger) :is(button, .btn) {
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+// Chromium and WebKit (every desktop webview); RootComponent covers Firefox.
+img {
+	-webkit-user-drag: none;
+}
+
+// Set by PageScrollbarService.
+html.no-page-scrollbar {
+	body,
+	.navbar {
+		padding-right: var(--scrollbar-width, 0px);
+	}
+}
+
+// Menus opened into <body>: Bootstrap positions the menu absolutely, leaving ngx-bootstrap's
+// wrapper 0x0, so its flip/overflow modifiers (AppPositioningService) have nothing to measure.
+// Laid out in flow the wrapper takes the menu's size; the transform override drops the inline
+// translateY(-101%) the library adds to dropups; min-content keeps long descriptions wrapping.
+bs-dropdown-container {
+	width: min-content;
+}
+
+bs-dropdown-container .dropdown-menu {
+	position: static;
+	transform: none !important;
+	max-height: calc(100vh - 1rem);
+	overflow-y: auto;
+}
+
+// Superhero's $secondary doubles as the card/modal/dropdown background, so .text-secondary is
+// invisible there. !important matches the specificity of Bootstrap's own utility rule.
+.text-secondary {
+	color: var(--sf-muted) !important;
+}
+
+// The theme colours are too dark for text on slate; these keep the hue at 4.5:1 on cards.
+.text-success {
+	color: #7dc87d !important;
+}
+// Superhero's $light (#abb6c2) was 3.3:1 as the text of the dark fields.
+.text-light {
+	color: #dfe5ec !important;
+}
+.text-danger {
+	color: #eba3a0 !important;
+}
+
+// Menu item descriptions were dimmed with opacity, 4:1 on the menu background.
+.dropdown-menu .opacity-75 {
+	opacity: 1 !important;
+	color: var(--sf-muted);
+}
+
+// White text on the light theme colours was 1.6-2.5:1.
+.alert-warning,
+.alert-info,
+.alert-success {
+	color: #1b2834;
+
+	a,
+	.alert-link {
+		color: #1b2834;
+	}
+}
+.alert-danger {
+	background-color: #{$sf-danger-dark};
+}
+.badge.bg-info,
+.badge.bg-warning,
+.badge.bg-success,
+.text-bg-info,
+.text-bg-warning,
+.text-bg-success {
+	color: #1b2834 !important;
+}
+.bg-primary,
+.text-bg-primary {
+	background-color: #{$sf-orange-dark} !important;
+}
+
+// The theme already draws the close icon white; Bootstrap's .btn-close-white filter only
+// inverted it to black.
+.btn-close,
+.btn-close-white {
+	--bs-btn-close-filter: none;
+}
+
+// Same collision: a $secondary border and label vanish on the card background.
+.btn-outline-secondary {
+	--bs-btn-color: var(--sf-muted);
+	--bs-btn-border-color: #7e8f9e;
+	--bs-btn-hover-color: #fff;
+	--bs-btn-hover-bg: #5f7185;
+	--bs-btn-hover-border-color: #7e8f9e;
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-bg: #5f7185;
+	--bs-btn-active-border-color: #7e8f9e;
+	--bs-btn-disabled-color: var(--sf-muted);
+	--bs-btn-disabled-border-color: #7e8f9e;
+}
+
+// Row × buttons stay quiet until pointed at, so a column of them does not outshout the row's own content.
+.btn-row-remove {
+	--bs-btn-color: var(--sf-muted);
+	--bs-btn-border-color: transparent;
+	--bs-btn-hover-color: #fff;
+	--bs-btn-hover-bg: #{$sf-danger-dark};
+	--bs-btn-hover-border-color: #{$sf-danger-dark};
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-bg: #{shade-color($sf-danger-dark, 15%)};
+	--bs-btn-active-border-color: #{shade-color($sf-danger-dark, 15%)};
+	--bs-btn-disabled-color: var(--sf-muted);
+	--bs-btn-disabled-border-color: transparent;
+}
+
+// Bootstrap's select arrow is a dark-gray SVG that all but disappears on bg-dark.
+.form-select.bg-dark {
+	--bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+// Bootstrap's cell padding leaves the outer cells against the table's edge, cramped inside cards.
+.table > :not(caption) > * > :first-child { padding-left: 0.75rem; }
+.table > :not(caption) > * > :last-child { padding-right: 0.75rem; }
+.table-sm > :not(caption) > * > :first-child { padding-left: 0.6rem; }
+.table-sm > :not(caption) > * > :last-child { padding-right: 0.6rem; }
+
+// Numeric inputs are almost always followed by a unit, so the number sits against it.
+input[numberinput].form-control {
+	text-align: right;
+}
+
+.number-input-hint {
+	position: fixed;
+	z-index: 1085;
+	padding: 0.35rem 0.6rem;
+	background: #1e2d3b;
+	border: 1px solid #f0ad4e;
+	color: #fff;
+	font-size: 0.8125rem;
+	pointer-events: none;
+}
+
+// !important: Bootstrap zeroes the outline on .btn, .nav-link, .navbar-toggler, .btn-close… with more specific selectors.
+:focus-visible {
+	outline: 2px solid #f0ad4e !important;
+	outline-offset: 2px !important;
+}
+// Text fields count as focus-visible on every mouse click; their amber border and ring already show it.
+.form-control:focus-visible,
+.form-select:focus-visible {
+	outline: 0 !important;
+}
+.navbar :focus-visible {
+	outline-color: #fff !important;
+}
+// The canvas fills its box edge to edge, so an outer ring would be cut off.
+.x6-graph:focus-visible {
+	outline-offset: -2px !important;
+}
+
+// iOS zooms into any focused field under 16px, and a coarse pointer needs a taller target.
+@media (pointer: coarse) {
+	.form-control,
+	.form-select,
+	.form-control-sm,
+	.form-select-sm,
+	.input-group-sm > .form-control,
+	.input-group-sm > .form-select,
+	.input-group-sm > .input-group-text,
+	.input-group-sm > .btn {
+		font-size: 16px;
+		min-height: 40px;
+	}
+
+	.dropdown-item {
+		padding-top: 10px;
+		padding-bottom: 10px;
+	}
+
+	// The hit area grows past the icon so the look stays the same; ::before because a dropdown toggle draws its caret with ::after.
+	// :where keeps this weaker than any component's own positioning.
+	:where(.help-button, .tab-close, .mob-head-btn, .btn-close, .btn-sm:has(> fa-icon:only-child), .btn-link:has(> fa-icon:only-child)) {
+		position: relative;
+	}
+	.help-button::before,
+	.tab-close::before,
+	.mob-head-btn::before,
+	.btn-close::before,
+	.btn-sm:has(> fa-icon:only-child)::before,
+	.btn-link:has(> fa-icon:only-child)::before {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: max(100%, 44px);
+		height: max(100%, 44px);
+		transform: translate(-50%, -50%);
+	}
+}
+
+// Dark controls sat on the same $dark as the cards around them. !important matches the
+// bg-dark / border-secondary utilities they are combined with.
+.form-control.bg-dark,
+.form-select.bg-dark,
+.input-group-text.bg-dark {
+	background-color: #4a5d71 !important;
+	border-color: #6a7d91 !important;
+}
+.form-control.bg-dark:focus,
+.form-select.bg-dark:focus {
+	border-color: #f0ad4e !important;
+	box-shadow: 0 0 0 0.2rem rgba(240, 173, 78, 0.5);
+}
+.form-control.bg-dark:disabled,
+.form-select.bg-dark:disabled {
+	background-color: #3f5165 !important;
+	border-color: #46596b !important;
+}
+
+// The vertices tool sets a pointer cursor as a presentation attribute; once a drag starts the
+// handle is the active element, so :active flips it to the move cursor.
+.x6-edge-tool-vertex:active {
+	cursor: move;
+}
+
+// Ports are inert until hovered so they never steal the node's own drag. Rule order matters:
+// the .pg-connecting rules below share specificity with the hover rules and must win.
+.x6-node .pg-port {
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.12s ease;
+}
+.x6-node:hover .pg-port {
+	opacity: 1;
+}
+.x6-node:hover circle.pg-port {
+	pointer-events: auto;
+	cursor: crosshair;
+}
+// A finger cannot hover, so on a touch screen (.pg-touch, see PlannerGraphService.markTouchUsed)
+// the selected node shows its ports. Must stay above the connecting rules so those still win.
+.pg-touch .x6-node-selected .pg-port {
+	opacity: 1;
+}
+.pg-touch .x6-node-selected circle.pg-port {
+	pointer-events: auto;
+}
+.pg-connecting .x6-node .pg-port {
+	opacity: 0;
+}
+.pg-connecting .x6-node circle.pg-port {
+	pointer-events: none;
+	cursor: default;
+}
+.pg-connecting .x6-node .pg-port-available {
+	opacity: 1;
+}
+.pg-connecting .x6-node circle.pg-port-available {
+	pointer-events: auto;
+	cursor: crosshair;
+}
+.pg-connecting .pg-node-dim {
+	opacity: 0.35;
+}
+// CSS rather than a cell attr: x6 re-applies the node's whole attrs object on any change, which
+// rewrites every icon's xlink:href and re-requests it. Selected nodes are left out because a CSS
+// rule would beat the presentation attribute drawing their own outline.
+.x6-node:not(.x6-node-selected):hover rect.pn-body {
+	stroke-width: 2.5px;
+}
+
+// CSS for the same reason as .pn-body. The class comes from the hover handler, not :hover: the
+// corner-handle tool covers a hovered edge with a path of its own outside the edge element.
+// The variables follow the connection colour and thickness settings (PlannerGraphService.applyEdgeCssVariables).
+.x6-edge.pg-edge-hovered path.pg-edge-line:not(.pg-edge-highlighted) {
+	stroke: var(--pg-edge-hover, #91acc6);
+	stroke-width: var(--pg-edge-hover-width, 2.5px);
+}
+.x6-edge.pg-edge-hovered rect.pg-label-box:not(.pg-label-box-highlighted) {
+	stroke: var(--pg-label-box-hover, #91acc6);
+	stroke-width: 1.5px;
+}
+// A hovered label can be dragged along its connection. Unboxed labels have a transparent rect that takes the outline.
+// Found by a hit test rather than :hover, since the corner tool's path and other lines can lie above the label.
+.x6-edge.pg-label-hovered rect.pg-label-hit:not(.pg-label-box-highlighted) {
+	stroke: #dde4ef;
+	stroke-width: 1.5px;
+}
+.x6-edge.pg-label-hovered rect.pg-label-hit.pg-label-box-highlighted {
+	stroke-width: 2.5px;
+}
+.pg-label-grab,
+.pg-label-grab * {
+	cursor: grab !important;
+}
+.pg-label-dragging,
+.pg-label-dragging * {
+	cursor: grabbing !important;
+}
+
+circle.pg-port-adsorbed {
+	stroke: #f0ad4e;
+	stroke-width: 2.5px;
+}
+
+@mixin table-stacked {
+	thead { display: none; }
+	tbody, tfoot { display: block; }
+	tr {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.2rem 0.75rem;
+		padding: 0.35rem 0.5rem;
+		border-bottom: 1px solid var(--bs-table-border-color);
+		background-color: var(--bs-table-bg);
+		color: var(--bs-table-color);
+	}
+	tr:last-child { border-bottom: 0; }
+	tr.stack-sub { padding-left: 1.75rem; }
+	td, th {
+		display: block;
+		flex: 0 1 auto;
+		width: auto !important;
+		min-width: 0;
+		padding: 0 !important;
+		border: 0 !important;
+		background-color: transparent !important;
+		box-shadow: none !important;
+		text-align: left !important;
+	}
+	td:empty, td.stack-hide { display: none; }
+	td.stack-full { flex-basis: 100%; }
+	td.stack-grow { flex: 1 1 auto; }
+	td[data-label]::before {
+		content: attr(data-label);
+		display: inline-block;
+		margin-right: 0.35rem;
+		color: var(--sf-muted);
+		font-size: 0.8em;
+	}
+	td.ps-4 { padding-left: 1.5rem !important; }
+}
+
+@container panel (max-width: 600px) {
+	.table-stack { @include table-stacked; }
+	.recipe-line { flex-wrap: wrap; }
+	.recipe-line .recipe-io {
+		flex-basis: 100%;
+		margin-left: 0 !important;
+		justify-content: flex-start !important;
+	}
+}
+// Figure columns keep fixed widths on purpose: the browser shrinks them only after the auto (name)
+// column has wrapped to its longest word, so figures stay on one line. Every figure must be
+// breakable (space before the unit or <wbr>), otherwise the table grows past the panel.
+@container panel (max-width: 300px) {
+	.table-stack-sm { @include table-stacked; }
+}
+
+// Lets a flex child shrink below its content's width, so text-truncate inside it works.
+.min-w-0 {
+	min-width: 0;
+}
+
+.subsection-title {
+	font-size: 0.78rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--sf-muted);
+	margin: 0 0 0.6rem;
+}
+.subsection-title:not(:first-child) {
+	margin-top: 1.5rem;
+}
+
+
+// Phone pickers become a sheet pinned under the navbar: the on-screen keyboard leaves no room to
+// float the menu, and one positioned while the keyboard was down ends up behind it. The rule must
+// sit on the container: ngx-bootstrap transforms <bs-dropdown-container>, making it the
+// containing block for anything `fixed` inside it.
+@media (max-width: 575.98px) {
+	bs-dropdown-container:has(.picker-menu) {
+		position: fixed !important;
+		inset: 8px 8px auto 8px !important;
+		transform: none !important;
+		width: auto !important;
+	}
+
+	bs-dropdown-container:has(.picker-menu) .picker-menu {
+		width: 100%;
+		min-width: 0;
+		max-width: none;
+	}
+}
+
+// WebKitGTK paints native scrollbars over everything whatever the z-index; styled ones are
+// drawn as part of the page and stack like the rest.
+.desktop-app,
+.desktop-app * {
+	&::-webkit-scrollbar {
+		width: 10px;
+		height: 10px;
+	}
+
+	&::-webkit-scrollbar-track,
+	&::-webkit-scrollbar-corner {
+		background: transparent;
+	}
+
+	&::-webkit-scrollbar-thumb {
+		background-color: rgba(235, 235, 235, 0.25);
+		background-clip: padding-box;
+		border: 2px solid transparent;
+		border-radius: 5px;
+	}
+
+	&::-webkit-scrollbar-thumb:hover {
+		background-color: rgba(235, 235, 235, 0.45);
+	}
+}
+
+// Zoomed-out view, toggled on the graph container by zoom level. The swapped-in elements carry
+// display="none" so image exports, which do not copy these styles, keep the full detail.
+.pg-zoomed-out-nodes .x6-node .pn-detail,
+.pg-zoomed-out-edges .x6-edge .pg-edge-detail {
+	display: none;
+}
+.pg-zoomed-out-edges .x6-edge image.pg-edge-zoomed-out-icon {
+	display: inline;
+}
+// Grown around its own centre until the name reaches the smallest readable size on screen (--pg-zoom is set on the
+// graph container on every zoom step), but never past the node's box.
+.pg-zoomed-out-nodes .x6-node g.pn-zoomed-out {
+	display: inline;
+	transform-box: fill-box;
+	transform-origin: center;
+	transform: scale(min(var(--pn-max-scale, 1), max(1, calc(var(--pg-label-min-px, 11) / (var(--pn-font, 24) * var(--pg-zoom, 1))))));
+}
+// Connection text that would be too small to read: labels with an icon swap to it in the zoomed-out view, text-only
+// labels are hidden.
+.pg-tiny-edge-text .x6-edge .x6-edge-label:not(:has(image.pg-edge-zoomed-out-icon)),
+.pg-tiny-edge-text:not(.pg-zoomed-out-edges) .x6-edge .x6-edge-label {
+	display: none;
+}
+
+.app-error-popup {
+	position: fixed;
+	right: 16px;
+	bottom: 16px;
+	z-index: 1090;
+	width: min(460px, calc(100vw - 32px));
+	max-height: calc(100vh - 32px);
+	overflow-y: auto;
+}
+
+.app-error-popup-details {
+	max-height: 200px;
+	overflow: auto;
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-size: 0.75rem;
+}
+
+// Leaflet's controls ship light-themed; match them to the app's dark buttons.
+.leaflet-container {
+	font-family: inherit;
+	background: #141824;
+}
+
+// At fractional zoom and browser zoom, tiles land on sub-pixel edges that Chromium (Edge too) draws as light or dark
+// lines along the tile borders. A transparent outline makes it draw the edges without that seam. Overlapping the tiles
+// instead stretches them, which shows as broken lines at high zoom.
+.map-tiles img.leaflet-tile {
+	outline: 1px solid transparent;
+}
+
+// The photo's credit, dark like the other map controls.
+.leaflet-container .leaflet-control-attribution {
+	padding: 1px 6px;
+	background: rgba(20, 24, 36, 0.85);
+	color: var(--bs-secondary-color);
+	font-size: 0.6875rem;
+
+	a {
+		color: var(--bs-link-color);
+	}
+}
+
+// The photo's tiles sit inside each Leaflet tile, framed to the world's border.
+.map-photo-frame {
+	position: absolute;
+	overflow: hidden;
+
+	img {
+		position: absolute;
+		outline: 1px solid transparent;
+	}
+}
+
+.leaflet-bar {
+	border: 1px solid #34475a !important;
+	box-shadow: none !important;
+
+	a,
+	a:hover {
+		background-color: #213040;
+		color: #fff;
+		border-bottom-color: #34475a;
+	}
+
+	a:hover {
+		background-color: #2c3e50;
+	}
+
+	a.leaflet-disabled {
+		background-color: #1a2533;
+		color: #6c7a89;
+	}
+}
+
+// divIcon's default white box would sit behind every node shape.
+.leaflet-div-icon.map-node-icon,
+.map-node-icon {
+	background: none;
+	border: none;
+
+	svg {
+		display: block;
+		overflow: visible;
+	}
+}
+
+.leaflet-div-icon.map-player-icon,
+.map-player-icon {
+	background: none;
+	border: none;
+}
+
+.map-player-disc {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border: 2px solid #111;
+	border-radius: 50%;
+	background: var(--marker-color);
+	color: #111;
+}
+
+.map-player-name {
+	position: absolute;
+	left: 28px;
+	top: 3px;
+	padding: 0 5px;
+	white-space: nowrap;
+	background: rgba(20, 24, 36, 0.85);
+	color: #fff;
+	font-size: 0.75rem;
+	line-height: 18px;
+}
+
+.leaflet-div-icon.map-pin-icon,
+.map-pin-icon {
+	background: none;
+	border: none;
+}
+
+.map-pin-disc {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border: 2px solid #111;
+	background: var(--marker-color);
+	color: #111;
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+
+.map-pin-label {
+	position: absolute;
+	left: 30px;
+	top: 4px;
+	padding: 0 5px;
+	white-space: nowrap;
+	background: rgba(20, 24, 36, 0.85);
+	color: #fff;
+	font-size: 0.75rem;
+	line-height: 18px;
+}
+
+.leaflet-div-icon.map-cluster-icon,
+.map-cluster-icon {
+	background: none;
+	border: none;
+}
+
+.map-cluster {
+	position: relative;
+	display: block;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	box-shadow: 0 0 0 1.5px #111;
+	cursor: pointer;
+}
+
+.map-cluster-count {
+	position: absolute;
+	inset: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(20, 24, 36, 0.92);
+	color: #fff;
+	font-size: 0.6875rem;
+	font-weight: 700;
+}
+
+.map-cluster-dim .map-cluster {
+	opacity: 0.5;
+	filter: grayscale(0.85);
+}
+
+// Follows the mouse; empty while it is off the map.
+.map-coordinates {
+	padding: 1px 6px;
+	background: rgba(20, 24, 36, 0.85);
+	color: #fff;
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	white-space: pre;
+	pointer-events: none;
+
+	&:empty {
+		display: none;
+	}
+}
+
+.leaflet-tooltip.map-measure-label,
+.leaflet-tooltip.map-area-label {
+	padding: 0 5px;
+	background: rgba(20, 24, 36, 0.88);
+	border: 1px solid #34475a;
+	color: #fff;
+	font-size: 0.75rem;
+	box-shadow: none;
+
+	&::before {
+		display: none;
+	}
+}
+
+.leaflet-tooltip.map-area-label {
+	pointer-events: none;
+}
+
+@keyframes map-highlight-pulse {
+	from { stroke-opacity: 1; }
+	to { stroke-opacity: 0.55; }
+}
+
+.map-highlight-ring, .map-highlight-halo {
+	animation: map-highlight-pulse 0.9s ease-in-out infinite alternate;
+}
+
+.map-highlight-halo {
+	stroke-opacity: 0.75;
+	animation-name: map-highlight-halo-pulse;
+}
+
+@keyframes map-highlight-halo-pulse {
+	from { stroke-opacity: 0.75; }
+	to { stroke-opacity: 0.4; }
+}
+
+// The ring stays, just without the blinking.
+@media (prefers-reduced-motion: reduce) {
+	.map-highlight-ring, .map-highlight-halo {
+		animation: none;
+	}
+}
+
+.map-popup {
+	.leaflet-popup-content-wrapper,
+	.leaflet-popup-tip {
+		background: #213040;
+		color: #fff;
+		border: 1px solid #34475a;
+		border-radius: 0;
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+	}
+
+	.leaflet-popup-content {
+		margin: 10px 28px 10px 12px;
+		font-size: 0.875rem;
+		line-height: 1.35;
+	}
+
+	a.leaflet-popup-close-button {
+		color: #aab6c3;
+
+		&:hover {
+			color: #fff;
+		}
+	}
+}
+
+.map-popup-body {
+	width: 230px;
+}
+
+.map-popup-header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+
+.map-popup-picture {
+	position: relative;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	border: 2px solid var(--marker-color);
+	border-radius: 50%;
+	background: #141824;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	img {
+		width: 32px;
+		height: 32px;
+	}
+
+	svg path {
+		fill: var(--marker-color);
+		stroke: #111;
+		stroke-width: 2.5;
+		stroke-linejoin: round;
+		paint-order: stroke;
+	}
+}
+
+.map-popup-shape {
+	width: 26px;
+	height: 26px;
+}
+
+// The same purity shape as on the map marker, as a corner badge.
+.map-popup-badge {
+	position: absolute;
+	right: -4px;
+	bottom: -4px;
+	width: 18px;
+	height: 18px;
+
+	path {
+		fill: #fff !important;
+	}
+}
+
+.map-popup-heading {
+	min-width: 0;
+}
+
+.map-popup-title {
+	font-weight: 700;
+	font-size: 1rem;
+	line-height: 1.2;
+}
+
+.map-popup-description {
+	color: var(--bs-secondary-color);
+	font-size: 0.8125rem;
+}
+
+.map-popup-amount {
+	display: flex;
+	justify-content: space-between;
+	padding: 4px 8px;
+	margin-bottom: 6px;
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid #34475a;
+
+	span {
+		color: var(--bs-secondary-color);
+	}
+}
+
+// Long item names wrap under the label instead of squeezing it.
+.map-popup-unlock {
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 8px;
+
+	strong {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		margin-left: auto;
+		text-align: right;
+	}
+
+	img {
+		width: 20px;
+		height: 20px;
+		flex: none;
+	}
+}
+
+.map-popup-coordinates {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 4px;
+	margin-bottom: 6px;
+	font-variant-numeric: tabular-nums;
+
+	div {
+		display: flex;
+		flex-direction: column;
+		padding: 3px 6px;
+		background: rgba(255, 255, 255, 0.05);
+		border: 1px solid #34475a;
+	}
+
+	span {
+		font-size: 0.6875rem;
+		color: var(--bs-secondary-color);
+	}
+
+	strong {
+		font-weight: 600;
+		font-size: 0.8125rem;
+	}
+}
+
+.map-popup-taken {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 4px 8px;
+	margin-bottom: 6px;
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid #34475a;
+
+	span {
+		color: var(--bs-secondary-color);
+	}
+}
+
+.map-popup-fact {
+	flex-wrap: wrap;
+	column-gap: 8px;
+}
+
+.map-popup-fact-note {
+	flex-basis: 100%;
+	color: var(--bs-secondary-color);
+	font-size: 0.75rem;
+}
+
+.map-popup-details summary {
+	font-size: 0.75rem;
+	color: var(--bs-secondary-color);
+	cursor: pointer;
+}
+
+.map-popup-id {
+	display: block;
+	font-size: 0.6875rem;
+	color: var(--bs-secondary-color);
+	overflow-wrap: anywhere;
+}
+
+// Drawing a resource area: every click places a corner, so markers must let clicks through.
+.leaflet-container.map-drafting,
+.leaflet-container.map-drafting .leaflet-grab,
+.leaflet-container.map-drafting .leaflet-interactive {
+	cursor: crosshair;
+}
+.leaflet-container.map-drafting .leaflet-interactive {
+	pointer-events: none !important;
+}
+
+.leaflet-control-zoom-fit {
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+}
+
+// Numbered best spots; the number is the rank.
+.map-site-spot {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border: 2px solid #111;
+	border-radius: 50%;
+	background: #fff;
+	color: #111;
+	font-weight: 700;
+	font-size: 0.8125rem;
+	box-shadow: 0 0 0 2px #2ecc40;
+}
+
+/* Stands in for the share icon while a link is made, at the icon's size so the button does not change width. */
+.share-spinner {
+	width: 0.875em;
+	height: 0.875em;
+	border-width: 0.15em;
+	vertical-align: -0.125em;
+}
+
+// Tab strips inside planner panels (Production request, Results).
+.panel-tabs {
+	--bs-nav-tabs-border-color: #6a7d91;
+	--bs-nav-tabs-link-active-bg: #4a5d71;
+	--bs-nav-tabs-link-active-color: #fff;
+	--bs-nav-tabs-link-active-border-color: #6a7d91 #6a7d91 #4a5d71;
+	--bs-nav-tabs-link-hover-border-color: #6a7d91 #6a7d91 transparent;
+	gap: 2px;
+}
+.panel-tabs .nav-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 12px;
+	background: rgba(255, 255, 255, 0.04);
+	border-color: #34495e #34495e transparent;
+	color: #c5d0db;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.panel-tabs .nav-link:hover {
+	background: rgba(255, 255, 255, 0.08);
+	color: #fff;
+}
+.panel-tabs .nav-link.active {
+	font-weight: 600;
+	box-shadow: inset 0 2px 0 var(--bs-primary);
+}
+.panel-tabs .nav-link.active fa-icon {
+	color: var(--sf-orange-text);
+}
+.panel-tabs.icons .nav-link {
+	padding: 5px 8px;
+}
+// The tab dropdown a panel switches to when even its icon strip does not fit.
+.panel-tab-select {
+	background: #4a5d71;
+	border-color: #6a7d91;
+	color: #fff;
+	font-weight: 600;
+	padding: 0.45rem 0.75rem;
+}
+.panel-tab-select:hover,
+.panel-tab-select:focus {
+	background: #33526f;
+	border-color: #7a90a8;
+	color: #fff;
+}
+.panel-tab-select .tab-select-icon {
+	color: var(--sf-orange-text);
+}
+
+.setting-jump {
+	animation: setting-jump 2.2s ease-out;
+	border-radius: 0;
+}
+@keyframes setting-jump {
+	0%, 35% { background: rgba(var(--bs-primary-rgb), 0.28); box-shadow: 0 0 0 4px rgba(var(--bs-primary-rgb), 0.28); }
+	100% { background: transparent; box-shadow: 0 0 0 4px transparent; }
+}
+
+// Results rows show their "Show on the graph" crosshair where the pointer is, so a column of them is not noise.
+// Touch screens have no hover and keep them; keyboard focus shows them too.
+@media (hover: hover) and (pointer: fine) {
+	planner-results tr go-to-node {
+		opacity: 0;
+		transition: opacity 0.1s;
+	}
+	planner-results tr:hover go-to-node,
+	planner-results go-to-node:focus-within {
+		opacity: 1;
+	}
+}
+
+// Names in the planner that open their codex page in the Codex panel.
+a.codex-panel-link {
+	color: inherit;
+	text-decoration: underline dotted rgba(255, 255, 255, 0.35);
+	text-underline-offset: 3px;
+}
+
+a.codex-panel-link:hover {
+	color: var(--bs-link-color);
+	text-decoration: underline;
+}
+
+a.codex-panel-link.codex-row-link {
+	text-decoration: none;
+}

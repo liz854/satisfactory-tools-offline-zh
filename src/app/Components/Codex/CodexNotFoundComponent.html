@@ -1,0 +1,20 @@
+@if (loaded()) {
+<div class="container-fluid py-3">
+	<codex-detail-header [backLink]="section" [backLabel]="backLabel"/>
+	<h2 class="h4">未找到该{{ noun }}</h2>
+	<p class="text-secondary">在 {{ versionName() }} 版本的图鉴中没有与“{{ searchText() }}”对应的{{ noun }}。</p>
+	<div class="d-flex flex-wrap gap-2 mb-3">
+		@if (searchText() !== '') {
+			<button type="button" class="btn btn-sm btn-primary" (click)="searchFor()">搜索“{{ searchText() }}”</button>
+		}
+	</div>
+	@if (otherVersions().length > 0) {
+		<p class="small text-secondary mb-1">它可能存在于其他游戏版本中：</p>
+		<ul class="list-inline mb-0">
+			@for (version of otherVersions(); track version.id) {
+				<li class="list-inline-item"><a [routerLink]="versionLink(version)">{{ version.name }}</a></li>
+			}
+		</ul>
+	}
+</div>
+}

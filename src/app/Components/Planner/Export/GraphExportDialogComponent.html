@@ -1,0 +1,94 @@
+<app-modal [closeOnBackdrop]="false" (dismiss)="close()">
+	<div class="export-dialog card">
+		<div class="card-header d-flex align-items-center gap-2">
+			<fa-icon [icon]="faImage" class="opacity-75"></fa-icon>
+			<span class="fw-semibold flex-grow-1">将画布导出为图片</span>
+			<button type="button" class="btn-close" aria-label="关闭" (click)="close()"></button>
+		</div>
+		<div class="card-body">
+			@if (loading()) {
+				<div class="text-secondary py-2">
+					<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+					正在准备画布…
+				</div>
+			} @else if (snapshot() === null && error() === null) {
+				<info-note kind="info">画布为空，没有可导出的内容。</info-note>
+			} @else if (snapshot(); as snapshot) {
+				@if (failed()) {
+					<info-note kind="warning" class="mb-3">此方案上次计算失败，图像显示的是最近一次成功的结果。</info-note>
+				}
+
+				<div class="mb-3">
+					<div class="fw-semibold mb-1">格式</div>
+					<div class="btn-group w-100" role="group" aria-label="格式">
+						<button type="button" class="btn btn-sm btn-outline-secondary" [class.active]="format() === 'svg'" (click)="setFormat('svg')">SVG 矢量图</button>
+						<button type="button" class="btn btn-sm btn-outline-secondary" [class.active]="format() === 'png'" (click)="setFormat('png')">PNG 图片</button>
+					</div>
+					<div class="form-text">
+						@if (format() === 'svg') {
+							任意缩放都清晰，可在矢量图编辑器中编辑。
+						} @else {
+							通用普通图片，随处可直接打开。
+						}
+					</div>
+				</div>
+
+				<div class="form-check form-switch mb-3">
+					<input class="form-check-input" type="checkbox" role="switch" id="graph-export-background" [checked]="background()" (change)="toggleBackground()">
+					<label class="form-check-label" for="graph-export-background">包含背景色</label>
+					<div class="form-text">不勾选则背景透明。</div>
+				</div>
+
+				@if (format() === 'png') {
+					<div class="mb-3">
+						<div class="fw-semibold mb-1">尺寸</div>
+						<div class="btn-group w-100" role="group" aria-label="尺寸">
+							@for (option of scaleOptions(); track option.scale) {
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									[class.active]="option.scale === scale()"
+									[disabled]="!option.fits"
+									(click)="setScale(option)"
+								>{{ option.label }}</button>
+							}
+						</div>
+						<div class="form-text">
+							@if (selectedOption(); as option) {
+								{{ sizeText(option.size) }}.
+							}
+							100&nbsp;% 为流程图正常缩放下的尺寸。
+							@if (someSizeTooLarge()) {
+								灰色尺寸过大，超出浏览器绘制上限。
+							}
+						</div>
+					</div>
+
+					<div class="small text-secondary mb-1">该尺寸下单个节点预览：</div>
+					<div class="preview-box">
+						@if (preview(); as url) {
+							<img [src]="url" alt="单个节点预览" [style.width.px]="previewCssWidth()">
+						} @else {
+							<div class="preview-wait d-flex align-items-center justify-content-center text-secondary">
+								<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+							</div>
+						}
+					</div>
+				}
+			}
+
+			@if (error(); as message) {
+				<div class="alert alert-danger py-2 mb-0 mt-3">{{ message }}</div>
+			}
+		</div>
+		<div class="card-footer d-flex justify-content-end gap-2">
+			<button type="button" class="btn btn-sm btn-secondary" (click)="close()">取消</button>
+			<button type="button" class="btn btn-sm btn-primary" [disabled]="!canExport()" (click)="export()">
+				@if (exporting()) {
+					<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+				}
+				下载 {{ format() === 'svg' ? 'SVG' : 'PNG' }}
+			</button>
+		</div>
+	</div>
+</app-modal>

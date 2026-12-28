@@ -1,0 +1,82 @@
+<app-modal (dismiss)="requestClose()">
+	<div class="import-dialog card">
+		<div class="card-header d-flex align-items-center gap-2">
+			<span class="fw-semibold flex-grow-1 text-truncate">从旧版工具导入</span>
+			<button type="button" class="btn-close" aria-label="关闭" [disabled]="importing()" (click)="requestClose()"></button>
+		</div>
+		<div class="card-body d-flex flex-column gap-2">
+			<info-note>
+				离线版请直接选择本地 .sft 导出文件（或读取本机浏览器旧版工具保存的数据），勾选要导入的生产线即可。不支持在线分享链接。
+			</info-note>
+
+			<div>
+				<input type="file" accept=".sft" class="form-control form-control-sm bg-dark text-light border-secondary" [disabled]="importing()" (change)="onFilePicked($event)"/>
+			</div>
+
+			@if (localCount() > 0) {
+				<div class="d-flex align-items-center gap-2">
+					<button type="button" class="btn btn-sm btn-outline-primary" [disabled]="importing()" (click)="loadLocalLines()">
+						读取本机旧版工具保存的 {{ localCount() | plural: 'line' }}
+					</button>
+				</div>
+			}
+
+			@if (otherFlavourSlug !== null && localOtherCount > 0) {
+				<info-note>
+					本机浏览器还保存了 {{ localOtherCount }} 行旧版数据（适用于 {{ otherFlavourName }} 版本）。如需导入，请前往
+					<a [routerLink]="['/', otherFlavourSlug, 'planner']" [queryParams]="{importOld: 'local'}" (click)="requestClose()">{{ otherFlavourName }} 版本</a>。
+				</info-note>
+			}
+
+			@for (error of errors(); track $index) {
+				<div class="alert alert-danger mb-0 py-1 px-2 small">{{ error }}</div>
+			}
+
+			@if (loading()) {
+				<div class="d-flex align-items-center gap-2 py-1">
+					<div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+					<span>加载中…</span>
+				</div>
+			}
+
+			@if (rows().length > 0) {
+				<div class="import-rows d-flex flex-column gap-1">
+					@for (row of rows(); track row.plan.id) {
+						<div class="form-check d-flex align-items-center gap-2">
+							<input class="form-check-input" type="checkbox" id="import-row-{{ row.plan.id }}" [checked]="row.selected" [disabled]="importing()" (change)="toggleRow(row.plan.id)"/>
+							<label class="form-check-label d-flex align-items-center gap-2 text-truncate" for="import-row-{{ row.plan.id }}">
+								<game-icon [hash]="row.iconHash" [size]="20"></game-icon>
+								<span class="text-truncate">{{ row.plan.name }}</span>
+								@if (row.madeFor !== null) {
+									<span class="badge bg-secondary" tooltip="适用于较旧的游戏版本。缺失的物品和配方会被跳过。" container="body" placement="top">{{ row.madeFor }}</span>
+								}
+								@if (row.unknownCount > 0) {
+									<span class="text-warning small text-nowrap">
+										<fa-icon [icon]="faTriangleExclamation"></fa-icon>
+									已跳过 {{ row.unknownCount | plural: 'unknown entry' : 'unknown entries' }}
+								</span>
+							}
+						</label>
+					</div>
+				}
+			</div>
+			<info-note>
+				这些方案原本按旧版工具的规则计算，在当前版本重新计算后结果可能不同。
+			</info-note>
+			}
+		</div>
+		<div class="card-footer d-flex align-items-center gap-2">
+			@if (importProgress(); as progress) {
+				<div class="d-flex align-items-center gap-2 text-secondary small">
+					<div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+					<span>正在计算第 {{ progress.done + 1 }} / {{ progress.total }} 个方案…</span>
+				</div>
+			}
+			<div class="flex-grow-1"></div>
+			<button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="importing()" (click)="requestClose()">取消</button>
+			<button type="button" class="btn btn-sm btn-primary" [disabled]="!canImport()" (click)="importSelected()">
+				导入 {{ selectedCount() | plural: 'plan' }}
+			</button>
+		</div>
+	</div>
+</app-modal>

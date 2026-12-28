@@ -1,0 +1,98 @@
+<div class="p-2 d-flex flex-column gap-2">
+	<info-note>你已经拥有的物品（例如来自其他厂区）。方案最多使用到这里填的数量；填 ∞ 则想用多少用多少。</info-note>
+	<div class="d-flex align-items-center gap-2">
+		<div class="form-check mb-0" [tooltip]="weightsLock() ?? 'Count the cost of each unit taken from an input. When off, every input is free.'" container="body" placement="top">
+			<input
+				class="form-check-input"
+				type="checkbox"
+				id="input-weights-enabled"
+				[checked]="weightsEnabled()"
+				[disabled]="weightsLock() !== null"
+				(change)="setWeightsEnabled($any($event.target).checked)"
+			/>
+			<label class="form-check-label" for="input-weights-enabled">输入权重</label>
+		</div>
+		@if (weightsLock() !== null) {
+			<fa-icon [icon]="faLink" class="small text-secondary"></fa-icon>
+		}
+	</div>
+	<table class="table table-dark table-sm align-middle mb-0 table-stack">
+		<thead>
+			<tr>
+				<th>物品</th>
+				<th style="width: 170px;">数量</th>
+				@if (weightsEnabled()) {
+					<th style="width: 110px;">权重</th>
+				}
+				<th style="width: 36px;"></th>
+			</tr>
+		</thead>
+		<tbody>
+			@for (row of rows; track $index; let i = $index) {
+				<tr>
+					<td class="stack-full">
+						<item-picker
+							[options]="itemOptions"
+							[value]="row.itemClassName"
+							placeholder="选择物品"
+							(valueChange)="onItemChange(row, $event)"
+						></item-picker>
+					</td>
+					<td class="stack-grow" data-label="数量">
+						<div class="input-group input-group-sm flex-nowrap">
+							<input
+								numberInput
+								class="form-control form-control-sm bg-dark text-light border-secondary"
+								[name]="'input-amount-' + i"
+								aria-label="数量"
+								[ngModel]="row.infinite ? null : row.amount"
+								(ngModelChange)="row.amount = $event ?? 0; sync()"
+								[disabled]="row.infinite === true"
+								[placeholder]="row.infinite ? 'unlimited' : ''"
+								min="0"
+							>
+							<span class="input-group-text bg-dark text-secondary border-secondary">/min</span>
+							<button
+								type="button"
+								class="btn btn-outline-secondary px-2"
+								[class.active]="row.infinite === true"
+								[tooltip]="row.infinite ? 'Set an amount' : 'Unlimited: use as much as the plan wants, priced by the weight'"
+								container="body"
+								placement="top"
+								(click)="toggleInfinite(row)"
+							>∞</button>
+						</div>
+					</td>
+					@if (weightsEnabled()) {
+						<td class="stack-grow" data-label="权重">
+							<input
+								numberInput
+								class="form-control form-control-sm bg-dark text-light border-secondary"
+								[name]="'input-weight-' + i"
+								aria-label="权重"
+								[(ngModel)]="row.weight"
+								(ngModelChange)="sync()"
+								[title]="'Default ' + defaultWeightFor(row.itemClassName)"
+								min="0"
+							>
+						</td>
+					}
+					<td>
+						<button
+							class="btn btn-sm btn-row-remove px-2"
+							type="button"
+							aria-label="移除物品"
+							(click)="removeRow(i)"
+						><fa-icon [icon]="faXmark"></fa-icon></button>
+					</td>
+				</tr>
+			} @empty {
+				<tr><td [attr.colspan]="weightsEnabled() ? 4 : 3" class="text-secondary fst-italic text-center">尚未添加输入。</td></tr>
+			}
+		</tbody>
+	</table>
+
+	<button class="btn btn-sm btn-outline-success w-100" type="button" (click)="addRow()">
+		添加输入
+	</button>
+</div>

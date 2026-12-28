@@ -1,0 +1,33 @@
+@if (recipe(); as recipe) {
+	<div class="container-fluid py-3">
+		<codex-detail-header backLink="recipes" backLabel="配方" [icons]="productIcons(recipe)" [name]="recipe.name" [mod]="recipe.mod">
+			
+			<codex-use-recipe class="mt-3" [recipeEntity]="recipe"/>
+		</codex-detail-header>
+
+		<codex-section heading="配方内容" [flush]="true">
+			<codex-recipe-list [recipes]="[recipe]" [showNames]="false"/>
+		</codex-section>
+
+		@if (usesVariablePower()) {
+			<codex-section heading="详情" [flush]="true">
+				<table class="table table-sm">
+					<tbody>
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">耗电量</th>
+							<td><power-draw [draw]="variablePowerBand(recipe)"></power-draw> <small class="text-secondary">（随配方波动，此为平均值）</small></td>
+						</tr>
+					</tbody>
+				</table>
+			</codex-section>
+		}
+
+		@if (unlockedBy().length > 0) {
+			<codex-section heading="解锁自" [flush]="true">
+				<codex-schematic-list [schematics]="unlockedBy()"/>
+			</codex-section>
+		}
+	</div>
+} @else {
+	<codex-not-found section="recipes" [segment]="recipeClassNameSignal() ?? ''"/>
+}

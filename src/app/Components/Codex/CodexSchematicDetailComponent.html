@@ -1,0 +1,119 @@
+@if (schematic(); as schematic) {
+	<div class="container-fluid py-3">
+		<codex-detail-header backLink="schematics" backLabel="图纸" [icons]="[schematic.icon]" [name]="schematic.name" [mod]="schematic.mod">
+			@if (schematic.description) {
+				<p class="mt-2 mb-0" style="white-space: pre-line;">{{ schematic.description }}</p>
+			}
+		</codex-detail-header>
+
+		<codex-section heading="属性" [flush]="true">
+			<table class="table table-sm">
+				<tbody>
+					<tr>
+						<th class="text-secondary fw-normal" style="width: 40%;">类型</th>
+						<td>{{ typeLabel(schematic.type) }}</td>
+					</tr>
+					@if (schematic.tier > 0) {
+						<tr>
+							<th class="text-secondary fw-normal">等级</th>
+							<td>{{ schematic.tier }}</td>
+						</tr>
+					}
+					@if (schematic.time > 0) {
+						<tr>
+							<th class="text-secondary fw-normal">研究耗时</th>
+							<td>{{ formatter.duration(schematic.time) }}</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</codex-section>
+
+		@if (isHardDrive(schematic)) {
+			<codex-section heading="可能奖励" [flush]="true">
+				<div class="px-3 pt-2 pb-1">
+					<p class="small text-secondary mb-1">每研究一块硬盘，都可以从随机候选的若干替代配方中选择一个。</p>
+					@if (hardDriveTopic(); as topic) {
+						<codex-map-link [topic]="topic"/>
+					}
+				</div>
+				<codex-schematic-list [schematics]="alternateSchematics()"/>
+			</codex-section>
+		} @else if (schematic.type === alternateType) {
+			<codex-section heading="获取途径">
+				<p class="mb-1">在分子分析机（MAM）中研究硬盘解锁。硬盘分布在地图各处的坠毁现场。</p>
+				@if (hardDriveTopic(); as topic) {
+					<codex-map-link [topic]="topic"/>
+				}
+			</codex-section>
+		}
+
+		@if (schematic.cost.length > 0) {
+			<codex-section heading="花费">
+				<codex-item-amount-list [amounts]="schematic.cost"/>
+			</codex-section>
+		}
+
+		@if (requiredSchematics().length > 0) {
+			<codex-section heading="前置条件" [flush]="true">
+				@if (requiredSchematics().length > 1) {
+					<p class="text-secondary small mb-0 px-3 pt-2">
+						{{ schematic.dependency.requireAll ? '需要满足以下全部条件：' : '满足以下任意一项即可：' }}
+					</p>
+				}
+				<codex-schematic-list [schematics]="requiredSchematics()"/>
+			</codex-section>
+		}
+
+		@if (unlockedRecipes().length > 0) {
+			<codex-section heading="解锁配方" [flush]="true">
+				<codex-recipe-list [recipes]="unlockedRecipes()"/>
+			</codex-section>
+		}
+
+		@if (unlockedBuildings().length > 0) {
+			<codex-section heading="解锁建筑" [flush]="true">
+				<codex-building-list [buildings]="unlockedBuildings()" [showCost]="true"/>
+			</codex-section>
+		}
+
+		@if (unlockedSchematics().length > 0) {
+			<codex-section heading="解锁图纸" [flush]="true">
+				<codex-schematic-list [schematics]="unlockedSchematics()"/>
+			</codex-section>
+		}
+
+		@if (schematic.unlock.items.length > 0) {
+			<codex-section heading="获得物品">
+				<codex-item-amount-list [amounts]="schematic.unlock.items"/>
+			</codex-section>
+		}
+
+		@if (schematic.unlock.scannableResources.length > 0) {
+			<codex-section heading="解锁资源扫描">
+				<ul class="list-unstyled mb-0">
+					@for (item of schematic.unlock.scannableResources; track item.className) {
+						<li class="py-1">
+							<codex-entity-link [link]="'items/' + item.className" [icons]="[item.icon]" [name]="item.name" [mod]="item.mod"/>
+						</li>
+					}
+				</ul>
+			</codex-section>
+		}
+
+		@if (schematic.unlock.inventorySlots > 0 || schematic.unlock.equipmentSlots > 0) {
+			<codex-section heading="解锁栏位">
+				<ul class="list-unstyled mb-0">
+					@if (schematic.unlock.inventorySlots > 0) {
+						<li class="py-1">+{{ schematic.unlock.inventorySlots }} 个背包栏位</li>
+					}
+					@if (schematic.unlock.equipmentSlots > 0) {
+						<li class="py-1">+{{ schematic.unlock.equipmentSlots }} 个装备栏位</li>
+					}
+				</ul>
+			</codex-section>
+		}
+	</div>
+} @else {
+	<codex-not-found section="schematics" [segment]="schematicClassNameSignal() ?? ''"/>
+}

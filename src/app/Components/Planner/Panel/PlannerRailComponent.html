@@ -1,0 +1,22 @@
+@for (panel of layout.registered(); track panel.id) {
+	<button
+		class="rail-btn"
+		[class.active]="layout.isOpen(panel.id)"
+		[attr.aria-pressed]="layout.isOpen(panel.id)"
+		type="button"
+		[tooltip]="panel.label + hotkeys.suffix(panel.hotkey)" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut(panel.hotkey)"
+		placement="right"
+		(click)="layout.toggleFromRail(panel.id)"
+	><fa-icon [icon]="panel.icon"></fa-icon></button>
+}
+
+<!-- The wrapper span carries the tooltip: a disabled button has no pointer events of its own. -->
+<div class="rail-sep"></div>
+<button
+	class="rail-btn rail-btn-new"
+	type="button"
+	[tooltip]="'新建方案' + hotkeys.suffix('plans.newPlan')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('plans.newPlan')"
+	placement="right"
+	(click)="planCreator.createPlan()"
+><fa-icon [icon]="faPlus"></fa-icon></button>
+

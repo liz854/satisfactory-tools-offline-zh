@@ -1,0 +1,44 @@
+<div class="container-fluid py-3">
+	<div class="d-flex align-items-center gap-2 mb-3">
+		<a class="btn btn-sm btn-outline-secondary" codexLink="" aria-label="返回图鉴"><fa-icon [icon]="faChevronLeft"></fa-icon></a>
+		<h2 class="mb-0">{{ heading }}</h2>
+		@if (showModFilter) {
+			<mod-filter class="ms-auto" [filter]="modFilter"/>
+		}
+	</div>
+	@if (filters.length > 0) {
+		<div class="d-flex flex-wrap align-items-center gap-1 mb-3" role="group" aria-label="筛选">
+			@for (filter of filters; track filter.id) {
+				<button
+					type="button"
+					class="btn btn-sm filter-chip"
+					[class.btn-secondary]="isShown(filter)"
+					[class.btn-outline-secondary]="!isShown(filter)"
+					[attr.aria-pressed]="isShown(filter)"
+					(click)="toggle(filter)"
+				>{{ filter.label }} <span class="opacity-75">{{ countOf(filter) }}</span></button>
+			}
+		</div>
+	}
+	<div class="entry-grid">
+		@for (entry of visibleEntries; track entry.link) {
+			<a class="card entry" [codexLink]="entry.link">
+				<span class="entry-icons">
+					@for (icon of entry.icons; track $index) {
+						<game-icon [hash]="icon" [size]="48"></game-icon>
+					}
+				</span>
+				<span class="entry-text">
+					<span class="entry-name">{{ entry.name }}</span>
+					<mod-label [mod]="entry.mod"/>
+				</span>
+			</a>
+		} @empty {
+			@if (hiddenCount > 0) {
+				<p class="text-secondary small mb-0">没有可显示的内容，请在上方开启筛选条件。</p>
+			} @else {
+				<p class="text-secondary small mb-0">所选筛选范围内没有内容。</p>
+			}
+		}
+	</div>
+</div>

@@ -1,0 +1,207 @@
+<div class="p-2 d-flex flex-column gap-2">
+	<collapsible-card title="工厂电力" [open]="foldState.isOpen('factory')" (toggle)="foldState.toggle('factory')">
+		@if (foldState.isOpen('factory')) {
+		<div class="card-body p-2 d-flex flex-column gap-2">
+			<div class="form-check mb-0">
+				<input
+					class="form-check-input"
+					type="checkbox"
+					id="produce-factory-power"
+					[checked]="producePowerForFactory"
+					(change)="toggleProducePowerForFactory()"
+				/>
+				<label class="form-check-label" for="produce-factory-power">
+					自发电供工厂运转
+				</label>
+			</div>
+			<div class="d-flex align-items-center gap-2" [class.opacity-50]="!producePowerForFactory">
+				<span class="text-secondary">富余电力</span>
+				<input
+					type="range"
+					aria-label="富余电力"
+					class="form-range"
+					style="width: 220px;"
+					min="0"
+					max="50"
+					step="any"
+					[disabled]="!producePowerForFactory"
+					[value]="excessPowerPercent"
+					(input)="setExcessPowerPercent(+$any($event.target).value)"
+				/>
+				<span class="text-light" style="width: 40px;">{{ excessPowerPercent }}%</span>
+			</div>
+			@if (producePowerForFactory && maxSloops > 0) {
+				<info-note kind="warning">
+					使用索莫晶体为全厂发电进行优化会大幅拖慢计算速度，耗时可能很长。
+				</info-note>
+			}
+		</div>
+		}
+	</collapsible-card>
+
+	<info-note>启用某种燃料也会同时启用对应的发电设备。</info-note>
+
+	@for (generator of generators; track generator.className) {
+		<collapsible-card [open]="foldState.isOpen(sectionOf(generator), false)" (toggle)="foldState.toggle(sectionOf(generator), false)">
+			<ng-container card-title>
+				<game-icon [hash]="generator.icon" [size]="20"></game-icon>
+				<span class="text-truncate">{{ generator.name }}</span><mod-label class="ms-1" [mod]="generator.mod"/>
+				<span class="text-secondary fw-normal text-nowrap">{{ powerText(generator) }}</span>
+				@if (!foldState.isOpen(sectionOf(generator), false)) {
+					<span class="text-secondary fw-normal text-nowrap">· {{ enabledFuelCount(generator) }}/{{ generator.fuel.length }} fuels</span>
+				}
+			</ng-container>
+			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(generator, true)">全部</button>
+			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(generator, false)">无</button>
+			@if (foldState.isOpen(sectionOf(generator), false)) {
+			<div class="card-body p-2">
+				@for (fuel of generator.fuel; track fuel.item.className) {
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							[id]="'fuel-' + generator.className + '-' + fuel.item.className"
+							[checked]="isEnabled(generator, fuel)"
+							(change)="toggle(generator, fuel)"
+						/>
+						<label class="form-check-label d-flex align-items-center gap-2" [for]="'fuel-' + generator.className + '-' + fuel.item.className">
+							<game-icon [hash]="fuel.item.icon" [size]="18"></game-icon>
+							{{ fuel.item.name }}<mod-label class="ms-1" [mod]="fuel.item.mod"/>
+							@if (fuel.byproduct; as byproduct) {
+								<span class="text-secondary d-inline-flex align-items-center gap-1"><fa-icon [icon]="faChevronRight"></fa-icon> <game-icon [hash]="byproduct.icon" [size]="18"></game-icon>{{ byproduct.name }}</span>
+							}
+						</label>
+					</div>
+				}
+			</div>
+			}
+		</collapsible-card>
+	}
+
+	@if (geothermalBuilding; as geothermal) {
+		<collapsible-card [open]="foldState.isOpen('geothermal', geothermalUsed)" (toggle)="foldState.toggle('geothermal', geothermalUsed)">
+			<ng-container card-title>
+				<game-icon [hash]="geothermal.icon" [size]="20"></game-icon>
+				<span class="text-truncate">{{ geothermal.name }}</span>
+				@if (!foldState.isOpen('geothermal', geothermalUsed) && geothermalPower.average > 0) {
+					<span class="text-secondary fw-normal">{{ rateFormatter.power(geothermalPower.average) }}</span>
+				}
+			</ng-container>
+			@if (hasGeyserCaps) {
+				<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="useAllGeysers()">全部</button>
+			}
+			<button card-actions class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="clearGeysers()">无</button>
+			@if (foldState.isOpen('geothermal', geothermalUsed)) {
+			<div class="card-body p-2 d-flex flex-column gap-2">
+				@for (row of geyserRows; track row.key) {
+					<div class="d-flex align-items-center gap-2">
+						<label class="flex-grow-1 mb-0" [for]="'geyser-' + row.key">
+							{{ row.label }}
+							<span class="text-secondary">{{ rateFormatter.power(row.power.average) }} each</span>
+						</label>
+						<input
+							numberInput
+							class="form-control form-control-sm bg-dark text-light border-secondary"
+							style="width: 90px; flex: none;"
+							[id]="'geyser-' + row.key"
+							min="0"
+							integer
+							[attr.max]="row.available"
+							[numberValue]="row.count"
+							(numberChange)="setGeyserCount(row.key, $event)"
+						/>
+						@if (row.available !== null) {
+							<span class="text-secondary" style="width: 60px;">of {{ row.available }}</span>
+						}
+					</div>
+				}
+				@if (geothermalPower.average > 0) {
+					<div class="d-flex align-items-center gap-2">
+						<span class="text-secondary flex-grow-1">免费电力</span>
+						<power-draw class="text-success text-end" [draw]="geothermalPower"></power-draw>
+					</div>
+				}
+				@if (geyserCapNote; as note) {
+					<div class="small text-secondary">{{ note }}</div>
+				}
+				@if (!hasGeyserCaps) {
+					<info-note>
+						当前版本没有地图数据，无法得知间歇泉数量，请手动填入你地图上的实际数量。
+					</info-note>
+				}
+			</div>
+			}
+		</collapsible-card>
+	}
+
+	@if (augmenterBuilding; as augmenter) {
+		<collapsible-card [open]="foldState.isOpen('augmenters', augmenterCount > 0)" (toggle)="foldState.toggle('augmenters', augmenterCount > 0)">
+			<ng-container card-title>
+				<game-icon [hash]="augmenter.icon" [size]="20"></game-icon>
+				<span class="text-truncate">{{ augmenter.name }}</span>
+				@if (!foldState.isOpen('augmenters', augmenterCount > 0) && augmenterCount > 0) {
+					<span class="text-secondary fw-normal">{{ augmenterCount }}×</span>
+				}
+			</ng-container>
+			@if (foldState.isOpen('augmenters', augmenterCount > 0)) {
+			<div class="card-body p-2 d-flex flex-column gap-2">
+				<info-note>
+					每个增幅器增加 {{ flatPerAugmenterText }}，并使整个方案的发电量提高 {{ sharePerAugmenterText }}。
+					启用增幅（超频）后提升为 {{ sharePerBoostedText }}，但每运行周期消耗 {{ matrixPerBoostedText }} 个{{ matrixName }}。
+					每台需要 {{ sloopsPerAugmenter }} 颗索莫晶体建造。
+				</info-note>
+				<div class="d-flex align-items-center gap-2">
+					<label class="flex-grow-1 mb-0" for="augmenter-count">建造几份</label>
+					<input
+						numberInput
+						class="form-control form-control-sm bg-dark text-light border-secondary"
+						style="width: 90px; flex: none;"
+						id="augmenter-count"
+						min="0"
+						integer
+						[numberValue]="augmenterCount"
+						(numberChange)="setAugmenterCount($event)"
+					/>
+				</div>
+				<div class="d-flex align-items-center gap-2" [class.opacity-50]="augmenterCount === 0">
+					<label class="flex-grow-1 mb-0" for="augmenter-boosted">其中已增幅的</label>
+					<input
+						numberInput
+						class="form-control form-control-sm bg-dark text-light border-secondary"
+						style="width: 90px; flex: none;"
+						id="augmenter-boosted"
+						min="0"
+						integer
+						[attr.max]="augmenterCount"
+						[disabled]="augmenterCount === 0"
+						[numberValue]="boostedCount"
+						(numberChange)="setBoostedCount($event)"
+					/>
+				</div>
+				@if (augmenterCount > 0) {
+					<div class="text-secondary">
+						增加 <span class="text-success">{{ totalFlatText }}</span>,
+						并使全部产物产量提高 <span class="text-success">{{ totalShareText }}</span>.
+						Costs <span class="text-light">{{ sloopCost }}</span> 颗索莫晶体建造。
+					</div>
+					@if (boostedCount > 0) {
+						<div class="text-secondary d-flex align-items-center gap-1">
+							启用增幅的需要
+							@if (matrixItem; as matrix) {
+								<game-icon [hash]="matrix.icon" [size]="18"></game-icon>
+							}
+							<span class="text-light">{{ matrixDemandText }}</span> {{ matrixName }}，由当前方案自行生产。
+						</div>
+					}
+					@if (sloopsOverBudget) {
+						<info-note kind="warning">
+							当前方案只有 {{ maxSloops }} 颗索莫晶体，但这些增幅器需要 {{ sloopCost }}。
+							请在“索莫晶体”标签页提高索莫晶体上限，或减少增幅器数量。
+						</info-note>
+					}
+				}
+			</div>
+			}
+		</collapsible-card>
+	}
+</div>

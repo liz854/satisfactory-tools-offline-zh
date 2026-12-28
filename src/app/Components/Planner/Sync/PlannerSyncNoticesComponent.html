@@ -1,0 +1,18 @@
+<calculation-state-banner [dismissible]="true"/>
+@if (planManager.remoteUpdate(); as update) {
+	<div class="remote-update" role="status">
+		<fa-icon [icon]="faRotate"></fa-icon>
+		<span class="text">
+			@if (update.deleted) {
+				该方案已在另一个标签页中被删除。
+			} @else {
+				该方案已在另一个标签页中被修改。
+			}
+		</span>
+		<span class="actions">
+			<button type="button" class="btn btn-sm btn-primary" (click)="planManager.loadLatest()">{{ update.deleted ? '在此移除' : '加载最新版本' }}</button>
+			<button type="button" class="btn btn-sm btn-secondary" (click)="planManager.keepMine()">保留我的修改</button>
+		</span>
+	</div>
+}
+

@@ -1,0 +1,422 @@
+<div class="p-2 tree-root" (click)="onBlankClick($event)">
+
+	<div
+		class="tree-section"
+		[class.open]="rootOpen()"
+		[class.tree-drag-over]="drag.dropPositionOf('__root__') !== null"
+		role="button"
+		tabindex="0"
+		[attr.aria-expanded]="rootOpen()"
+		(keydown)="onSectionKeydown($event, 'root')"
+		data-drop-id="__root__"
+		data-drop-kind="root"
+		(click)="toggleRoot()"
+		(dragover)="drag.onDragOver($event, '__root__', 'root')"
+		(dragleave)="drag.onDragLeave('__root__')"
+		(drop)="drag.onDrop($event, null)"
+	>
+		<fa-icon class="tree-section-caret" [icon]="rootOpen() ? faCaretDown : faCaretRight"></fa-icon>
+		<fa-icon class="tree-section-icon" [icon]="faLayerGroup"></fa-icon>
+		<span class="tree-section-label">你的方案</span>
+		@if (plansLoading()) {
+			<span class="spinner-border spinner-border-sm tree-section-spinner" role="status" aria-label="正在加载方案"></span>
+		} @else if (!createBlocked()) {
+			<span class="tree-section-count">{{ planCount() }}</span>
+		}
+		<span class="tree-section-actions" (click)="$event.stopPropagation()">
+			<!-- A disabled button fires no mouse events, so the wrapper carries the tooltip that says why. -->
+			<span class="d-inline-flex gap-1" [tooltip]="createBlocked() ? '方案尚未加载完成，请稍后再试。' : ''" placement="top">
+				<button class="btn btn-outline-success btn-sm tree-create" type="button" [disabled]="createBlocked()" (click)="startCreateFolder(currentFolderId())" [tooltip]="'新建文件夹' + hotkeys.suffix('plans.newFolder')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('plans.newFolder')" placement="top" aria-label="新建文件夹"><fa-icon [icon]="faFolderPlus"></fa-icon></button>
+				<button class="btn btn-success btn-sm tree-create" type="button" [disabled]="createBlocked()" (click)="startCreatePlan(currentFolderId())" [tooltip]="'新建方案' + hotkeys.suffix('plans.newPlan')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('plans.newPlan')" placement="top" aria-label="新建方案"><fa-icon [icon]="faPlus"></fa-icon></button>
+			</span>
+			<button class="btn btn-link btn-sm py-0 text-secondary tree-action" type="button" aria-label="方案菜单" (click)="onSectionMenu($event, 'root')"><fa-icon [icon]="faEllipsisVertical"></fa-icon></button>
+		</span>
+	</div>
+
+
+	@if (showVersionInHeader()) {
+		<div class="tree-browser-note text-truncate" [title]="activeVersionName()">所属版本：{{ activeVersionName() }}</div>
+	}
+	<div class="tree-browser-note">所有方案仅保存在本机浏览器中（离线模式）</div>
+
+	@if (rootOpen() && plansPending()) {
+		<div class="tree-empty d-flex align-items-center gap-2">
+			<span class="spinner-border spinner-border-sm" role="status"></span> 正在加载你的方案…
+		</div>
+	} @else if (rootOpen() && createBlocked()) {
+		<div class="tree-load-failed" role="alert">
+			<span>无法读取你的方案。本机浏览器中的数据未受影响。</span>
+			<button type="button" class="btn btn-sm btn-warning py-0" (click)="retryLoad()">重试</button>
+		</div>
+	} @else if (rootOpen() && rootEmpty() && !editState()) {
+		@if (showLocalSection()) {
+			<div class="tree-empty">当前还没有方案。 下方列出保存在本机（{{ platform.device }}）的 {{ localPlanCount() | plural: 'plan' }}。</div>
+		} @else if (plansElsewhere(); as elsewhere) {
+			<div class="tree-empty">
+				此游戏版本下还没有方案。
+				@if (elsewhere.length === 1) {
+					你的 {{ elsewhere[0].count | plural: 'plan' }}位于 <a [routerLink]="versionLink(elsewhere[0].version)">{{ elsewhere[0].version.name }}</a>.
+				} @else {
+					你的方案分布在：
+					@for (total of elsewhere; track total.version.id; let last = $last, first = $first) {
+						@if (!first) {<span>{{ last ? ' and ' : ', ' }}</span>}<a [routerLink]="versionLink(total.version)">{{ total.version.name }}</a> ({{ total.count }})
+					}.
+				}
+			</div>
+		} @else {
+			<div class="tree-empty">你的方案会显示在这里。</div>
+		}
+	}
+
+	@if (selection.count() > 0) {
+		<div class="tree-selection-bar" role="toolbar" aria-label="选中的方案和文件夹">
+			<span class="flex-grow-1">{{ selection.count() }} selected</span>
+			<button type="button" class="btn btn-sm btn-outline-secondary py-0" (click)="moveSelection()"><fa-icon [icon]="faArrowRightToBracket"></fa-icon> 移动到…</button>
+			<button type="button" class="btn btn-sm btn-outline-danger py-0" (click)="deleteEntries(selection.entries())">删除</button>
+			<button type="button" class="btn btn-link btn-sm py-0 text-secondary" aria-label="取消选择" tooltip="清除选择（Esc）" placement="top" (click)="clearSelection()"><fa-icon [icon]="faXmark"></fa-icon></button>
+		</div>
+	}
+
+	<div role="tree" aria-label="你的方案" aria-multiselectable="true" data-tree="root" (keydown)="onTreeKeydown($event, 'root')">
+	@for (item of treeItems(); track item.type + ':' + (item.type === 'plan' ? item.plan.id : item.type === 'folder' ? item.id : item.parentId + ':' + item.mode)) {
+		@if (item.type === 'input') {
+			<div class="d-flex align-items-center gap-1 tree-row" role="none" [style.padding-left.rem]="item.depth * 1 + 1.5">
+				<plan-tree-icon [kind]="item.mode"></plan-tree-icon>
+				<input
+					#editInput
+					class="form-control tree-edit bg-dark text-light border-secondary flex-grow-1"
+					[(ngModel)]="editValue"
+					maxlength="255"
+					(keydown)="onEditKeydown($event)"
+					(blur)="commitEdit()"
+					placeholder="{{ item.mode === 'folder' ? 'Folder name' : 'Plan name' }}"
+				/>
+			</div>
+		} @else if (item.type === 'folder') {
+			<div
+				class="d-flex align-items-center gap-1 tree-row"
+				[class.tree-drag-over]="drag.dropPositionOf(item.id) === 'inside'"
+				[class.tree-drop-before]="drag.dropPositionOf(item.id) === 'before'"
+				[class.tree-drop-after]="drag.dropPositionOf(item.id) === 'after'"
+				[class.tree-plan-active]="item.id === activeFolderId()"
+				[class.tree-ancestor]="activeAncestorIds().has(item.id)"
+				[class.tree-dragging]="drag.touchDragId() === item.id"
+				[class.tree-picked]="selection.has(item.id)"
+				[style.padding-left.rem]="item.depth * 1 + 0.25"
+				role="treeitem"
+				[attr.aria-level]="item.depth + 1"
+				[attr.aria-expanded]="item.isOpen"
+				[attr.aria-selected]="isRowSelected(item.id)"
+				[attr.aria-current]="item.id === activeFolderId() ? 'true' : null"
+				[attr.tabindex]="item.id === rootTabKey() ? 0 : -1"
+				[attr.data-tree-key]="item.id"
+				(focus)="onRowFocus('root', item.id)"
+				longPressContextMenu
+				[longPressDrag]="!item.isEditing"
+				[attr.draggable]="item.isEditing ? 'false' : 'true'"
+				[attr.data-drop-id]="item.id"
+				data-drop-kind="folder"
+				(click)="onRowClick($event, {type: 'folder', id: item.id})"
+				(contextmenu)="onFolderContextMenu($event, item.id, item.name)"
+				(dragstart)="drag.onDragStart($event, 'folder', item.id)"
+				(dragover)="drag.onDragOver($event, item.id, 'folder')"
+				(dragleave)="drag.onDragLeave(item.id)"
+				(drop)="drag.onDrop($event, item)"
+				(dragend)="drag.onDragEnd()"
+				(dragPick)="drag.onTouchDragPick('folder', item.id)"
+				(dragMove)="drag.onTouchDragMove($event)"
+				(dragDrop)="drag.onTouchDragDrop($event, treeItems())"
+				(dragCancel)="drag.onDragEnd()"
+			>
+				<ng-container *ngTemplateOutlet="treeToggle; context: {$implicit: item.id, open: item.isOpen, visible: true}"/>
+				<plan-tree-icon kind="folder" [open]="item.isOpen"></plan-tree-icon>
+				@if (item.isEditing) {
+					<input
+						#editInput
+						class="form-control tree-edit bg-dark text-light border-secondary flex-grow-1"
+						[(ngModel)]="editValue"
+						maxlength="255"
+						(click)="$event.stopPropagation()"
+						(keydown)="onEditKeydown($event)"
+						(blur)="commitEdit()"
+					/>
+				} @else {
+					<span class="flex-grow-1 text-truncate tree-label" [truncateTitle]="item.name"><span (dblclick)="startRenameFolder(item.id, item.name)">{{ item.name }}</span></span>
+					@if (item.fixedSummary; as summary) {
+						<span class="small text-secondary flex-shrink-0" [tooltip]="summary" container="body" placement="top"><fa-icon [icon]="faLink"></fa-icon></span>
+					}
+					<button class="btn btn-link btn-sm py-0 text-secondary tree-action tree-menu" type="button" tabindex="-1" aria-label="文件夹菜单" (click)="onFolderContextMenu($event, item.id, item.name)">
+						<fa-icon [icon]="faEllipsisVertical"></fa-icon>
+					</button>
+				}
+			</div>
+		} @else {
+			<div
+				class="d-flex align-items-center gap-1 tree-row"
+				[class.tree-drag-over]="drag.dropPositionOf(item.plan.id) === 'inside'"
+				[class.tree-drop-before]="drag.dropPositionOf(item.plan.id) === 'before'"
+				[class.tree-drop-after]="drag.dropPositionOf(item.plan.id) === 'after'"
+				[class.tree-plan-active]="item.plan.id === activePlanId()"
+				[class.tree-ancestor]="activeAncestorIds().has(item.plan.id)"
+				[class.tree-subplan]="item.isSubplan"
+				[class.tree-dragging]="drag.touchDragId() === item.plan.id"
+				[class.tree-picked]="selection.has(item.plan.id)"
+				[style.padding-left.rem]="item.depth * 1 + 0.25"
+				role="treeitem"
+				[attr.aria-level]="item.depth + 1"
+				[attr.aria-expanded]="item.hasSubplans ? item.isOpen : null"
+				[attr.aria-selected]="isRowSelected(item.plan.id)"
+				[attr.aria-current]="item.plan.id === activePlanId() ? 'true' : null"
+				[attr.tabindex]="item.plan.id === rootTabKey() ? 0 : -1"
+				[attr.data-tree-key]="item.plan.id"
+				(focus)="onRowFocus('root', item.plan.id)"
+				longPressContextMenu
+				[longPressDrag]="!item.isEditing"
+				[attr.draggable]="item.isEditing ? 'false' : 'true'"
+				[attr.data-drop-id]="item.plan.id"
+				data-drop-kind="plan"
+				(click)="onRowClick($event, {type: 'plan', id: item.plan.id})"
+				(contextmenu)="onPlanContextMenu($event, item.plan)"
+				(dragstart)="drag.onDragStart($event, 'plan', item.plan.id)"
+				(dragover)="drag.onDragOver($event, item.plan.id, 'plan')"
+				(dragleave)="drag.onDragLeave(item.plan.id)"
+				(drop)="drag.onDrop($event, item)"
+				(dragend)="drag.onDragEnd()"
+				(dragPick)="drag.onTouchDragPick('plan', item.plan.id)"
+				(dragMove)="drag.onTouchDragMove($event)"
+				(dragDrop)="drag.onTouchDragDrop($event, treeItems())"
+				(dragCancel)="drag.onDragEnd()"
+			>
+				<ng-container *ngTemplateOutlet="treeToggle; context: {$implicit: item.plan.id, open: item.isOpen, visible: item.hasSubplans}"/>
+				<span class="tree-plan-icon" [tooltip]="item.isSubplan ? 'Subplan' : ''" placement="top">
+					<plan-tree-icon [iconHash]="planIconHash(item.plan)" [subplan]="item.isSubplan"></plan-tree-icon>
+				</span>
+				@if (item.isEditing) {
+					<input
+						#editInput
+						class="form-control tree-edit bg-dark text-light border-secondary flex-grow-1"
+						[(ngModel)]="editValue"
+						maxlength="255"
+						(click)="$event.stopPropagation()"
+						(keydown)="onEditKeydown($event)"
+						(blur)="commitEdit()"
+					/>
+				} @else {
+					<span class="flex-grow-1 text-truncate tree-label" [truncateTitle]="planDisplayName(item.plan)"><span (dblclick)="startRenamePlan(item.plan.id, item.plan.name)">{{ planDisplayName(item.plan) }}</span></span>
+					@if (item.plan.metadata.calculationFailure) {
+						<span class="tree-failed" tooltip="上次计算失败，当前显示的是最近一次成功的结果。" container="body" placement="right"><fa-icon [icon]="faTriangleExclamation"></fa-icon></span>
+					}
+					<button class="btn btn-link btn-sm py-0 text-secondary tree-action tree-menu" type="button" tabindex="-1" aria-label="方案菜单" (click)="onPlanContextMenu($event, item.plan)">
+						<fa-icon [icon]="faEllipsisVertical"></fa-icon>
+					</button>
+				}
+			</div>
+		}
+	}
+	</div>
+
+	@if (showLocalSection()) {
+		<div class="tree-section mt-3" [class.open]="localOpen()" role="button" tabindex="0" [attr.aria-expanded]="localOpen()" (click)="toggleLocal()" (keydown)="onSectionKeydown($event, 'local')">
+			<fa-icon class="tree-section-caret" [icon]="localOpen() ? faCaretDown : faCaretRight"></fa-icon>
+			<fa-icon class="tree-section-icon" [icon]="faLaptop"></fa-icon>
+			<span class="tree-section-label">本机存储</span>
+			<span class="tree-section-count">{{ localPlanCount() }}</span>
+			<span class="tree-section-actions" (click)="$event.stopPropagation()">
+				<button class="btn btn-link btn-sm py-0 text-secondary tree-action" type="button" aria-label="本机方案菜单" (click)="onSectionMenu($event, 'local')"><fa-icon [icon]="faEllipsisVertical"></fa-icon></button>
+			</span>
+		</div>
+
+		@if (localOpen()) {
+			<info-note class="tree-section-note">Made while signed out. Saved only on {{ platform.device }}. To edit one, drag it onto &ldquo;Your plans&rdquo; or use its menu.</info-note>
+
+			<div role="tree" aria-label="本机存储" data-tree="local" (keydown)="onTreeKeydown($event, 'local')">
+			@for (item of localTreeItems(); track item.kind + ':' + item.id) {
+				<div
+					class="d-flex align-items-center gap-1 tree-row"
+					role="treeitem"
+					[attr.aria-level]="item.depth + 1"
+					[attr.aria-expanded]="item.hasChildren ? item.isOpen : null"
+					[attr.aria-selected]="item.kind === 'plan' && item.id === activePlanId()"
+					[attr.tabindex]="item.id === localTabKey() ? 0 : -1"
+					[attr.data-tree-key]="item.id"
+					(focus)="onRowFocus('local', item.id)"
+					[class.tree-plan-active]="item.kind === 'plan' && item.id === activePlanId()"
+					[class.tree-ancestor]="activeAncestorIds().has(item.id)"
+					[class.tree-subplan]="item.isSubplan"
+					[class.tree-dragging]="drag.touchDragId() === item.id"
+					[style.padding-left.rem]="item.depth * 1 + 0.25"
+					[attr.draggable]="item.isSubplan ? null : 'true'"
+					longPressContextMenu
+					[longPressDrag]="!item.isSubplan"
+					(click)="selectLocalItem(item)"
+					(contextmenu)="!item.isSubplan && onLocalContextMenu($event, item)"
+					(dragstart)="drag.onLocalDragStart($event, item)"
+					(dragend)="drag.onDragEnd()"
+					(dragPick)="drag.onLocalTouchDragPick(item)"
+					(dragMove)="drag.onTouchDragMove($event)"
+					(dragDrop)="drag.onTouchDragDrop($event, treeItems())"
+					(dragCancel)="drag.onDragEnd()"
+				>
+					<ng-container *ngTemplateOutlet="treeToggle; context: {$implicit: item.id, open: item.isOpen, visible: item.hasChildren}"/>
+					<span class="tree-plan-icon">
+						<plan-tree-icon [kind]="item.kind" [open]="item.isOpen && item.hasChildren" [iconHash]="item.iconHash" [subplan]="item.isSubplan"></plan-tree-icon>
+					</span>
+					<span class="flex-grow-1 text-truncate tree-label" [truncateTitle]="item.name">{{ item.name }}</span>
+					@if (!item.isSubplan) {
+						<button class="btn btn-link btn-sm py-0 text-secondary tree-action tree-menu" type="button" tabindex="-1" aria-label="本地方案菜单" (click)="onLocalContextMenu($event, item)">
+							<fa-icon [icon]="faEllipsisVertical"></fa-icon>
+						</button>
+					}
+				</div>
+			}
+			</div>
+		}
+	}
+
+	@if (showSharedSection()) {
+		<div class="tree-section mt-3" [class.open]="sharedOpen()" role="button" tabindex="0" [attr.aria-expanded]="sharedOpen()" (click)="toggleShared()" (keydown)="onSectionKeydown($event, 'shared')">
+			<fa-icon class="tree-section-caret" [icon]="sharedOpen() ? faCaretDown : faCaretRight"></fa-icon>
+			<fa-icon class="tree-section-icon" [icon]="faShareNodes"></fa-icon>
+			<span class="tree-section-label">Shared with you</span>
+			<span class="tree-section-count">{{ sharedList().length }}</span>
+			@if (sharedFoldableIds().length > 0) {
+				<span class="tree-section-actions" (click)="$event.stopPropagation()">
+					<button class="btn btn-link btn-sm py-0 text-secondary tree-action" type="button" aria-label="Shared with you menu" (click)="onSectionMenu($event, 'shared')"><fa-icon [icon]="faEllipsisVertical"></fa-icon></button>
+				</span>
+			}
+		</div>
+
+		@if (sharedOpen()) {
+			@if (sharedList().length === 0) {
+				<info-note class="tree-section-note">
+					No shared plans for {{ activeVersionName() }} yet.
+					{{ otherVersionShareCount() | plural: 'share' }} from other versions
+					{{ otherVersionShareCount() | pluralWord: 'is' : 'are' }} in the planner of {{ otherVersionShareCount() | pluralWord: 'its' : 'their' }} version.
+				</info-note>
+			} @else {
+				<info-note class="tree-section-note">Opened from share links. They are read-only and never change. To edit one, drag it onto &ldquo;Your plans&rdquo; to get a copy.</info-note>
+			}
+
+			<div role="tree" aria-label="Shared with you" data-tree="shared" (keydown)="onTreeKeydown($event, 'shared')">
+			@for (share of sharedList(); track share.share) {
+				<div
+					class="d-flex align-items-center gap-1 tree-row"
+					role="treeitem"
+					aria-level="1"
+					[attr.aria-expanded]="shareHasChildren(share.share) ? foldState.isOpen(share.share) : null"
+					[attr.aria-selected]="share.share === activeShareId()"
+					[attr.tabindex]="share.share === sharedTabKey() ? 0 : -1"
+					[attr.data-tree-key]="share.share"
+					(focus)="onRowFocus('shared', share.share)"
+					[class.tree-plan-active]="share.share === activeShareId() && activeShareRootActive()"
+					[class.tree-ancestor]="share.share === activeShareId() && !activeShareRootActive()"
+					[class.tree-dragging]="drag.touchDragId() === share.share"
+					style="padding-left: 0.25rem"
+					longPressContextMenu
+					longPressDrag
+					draggable="true"
+					(click)="openVisitedShare(share)"
+					(contextmenu)="onVisitedShareContextMenu($event, share)"
+					(dragstart)="drag.onSharedDragStart($event, share)"
+					(dragend)="drag.onDragEnd()"
+					(dragPick)="drag.onSharedTouchDragPick(share)"
+					(dragMove)="drag.onTouchDragMove($event)"
+					(dragDrop)="drag.onTouchDragDrop($event, treeItems())"
+					(dragCancel)="drag.onDragEnd()"
+				>
+					<ng-container *ngTemplateOutlet="treeToggle; context: {$implicit: share.share, open: foldState.isOpen(share.share), visible: shareHasChildren(share.share)}"/>
+					<span class="tree-plan-icon">
+						<plan-tree-icon [kind]="share.type" [open]="foldState.isOpen(share.share)" [iconHash]="visitedShareIconHash(share)"></plan-tree-icon>
+					</span>
+					<span class="flex-grow-1 text-truncate tree-label" [truncateTitle]="visitedShareName(share)">{{ visitedShareName(share) }}</span>
+					<button class="btn btn-link btn-sm py-0 text-secondary tree-action tree-menu" type="button" tabindex="-1" aria-label="共享方案菜单" (click)="onVisitedShareContextMenu($event, share)">
+						<fa-icon [icon]="faEllipsisVertical"></fa-icon>
+					</button>
+				</div>
+
+				@if (foldState.isOpen(share.share)) {
+					@for (item of sharedTreeItemsOf(share.share); track item.key) {
+						@if (item.kind === 'folder') {
+							<div
+								class="d-flex align-items-center gap-1 tree-row"
+								[class.tree-ancestor]="isSharedRowAncestor(share, item)"
+								[style.padding-left.rem]="item.depth * 1 + 1.25"
+								role="treeitem"
+								[attr.aria-level]="item.depth + 2"
+								[attr.aria-expanded]="item.hasChildren ? item.isOpen : null"
+								aria-selected="false"
+								[attr.tabindex]="item.key === sharedTabKey() ? 0 : -1"
+								[attr.data-tree-key]="item.key"
+								(focus)="onRowFocus('shared', item.key)"
+								longPressContextMenu
+								(contextmenu)="onVisitedShareContextMenu($event, share)"
+							>
+								<ng-container *ngTemplateOutlet="treeToggle; context: {$implicit: item.key, open: item.isOpen, visible: item.hasChildren}"/>
+								<plan-tree-icon kind="folder" [open]="item.isOpen && item.hasChildren"></plan-tree-icon>
+								<span class="flex-grow-1 text-truncate tree-label" [truncateTitle]="item.name">{{ item.name }}</span>
+								<button class="btn btn-link btn-sm py-0 text-secondary tree-action tree-menu" type="button" tabindex="-1" aria-label="共享方案菜单" (click)="onVisitedShareContextMenu($event, share)">
+									<fa-icon [icon]="faEllipsisVertical"></fa-icon>
+								</button>
+							</div>
+						} @else {
+							<div
+								class="d-flex align-items-center gap-1 tree-row"
+								[class.tree-plan-active]="isSharedRowActive(share, item)"
+								[class.tree-ancestor]="isSharedRowAncestor(share, item)"
+								[class.tree-subplan]="item.isSubplan"
+								[style.padding-left.rem]="item.depth * 1 + 1.25"
+								role="treeitem"
+								[attr.aria-level]="item.depth + 2"
+								[attr.aria-expanded]="item.hasChildren ? item.isOpen : null"
+								[attr.aria-selected]="isSharedRowActive(share, item)"
+								[attr.tabindex]="item.key === sharedTabKey() ? 0 : -1"
+								[attr.data-tree-key]="item.key"
+								(focus)="onRowFocus('shared', item.key)"
+								longPressContextMenu
+								(click)="selectSharedTreePlan(share, item)"
+								(contextmenu)="onVisitedShareContextMenu($event, share)"
+							>
+								<ng-container *ngTemplateOutlet="treeToggle; context: {$implicit: item.key, open: item.isOpen, visible: item.hasChildren}"/>
+								<span class="tree-plan-icon" [tooltip]="item.isSubplan ? 'Subplan' : ''" placement="top">
+									<plan-tree-icon [iconHash]="item.iconHash" [subplan]="item.isSubplan"></plan-tree-icon>
+								</span>
+								<span class="flex-grow-1 text-truncate tree-label" [truncateTitle]="item.name">{{ item.name }}</span>
+								<button class="btn btn-link btn-sm py-0 text-secondary tree-action tree-menu" type="button" tabindex="-1" aria-label="共享方案菜单" (click)="onVisitedShareContextMenu($event, share)">
+									<fa-icon [icon]="faEllipsisVertical"></fa-icon>
+								</button>
+							</div>
+						}
+					}
+				}
+			}
+			</div>
+		}
+	}
+
+</div>
+
+@if (moveRequest(); as request) {
+	<move-to-dialog [entries]="request.entries" [title]="request.title" (done)="onMoveDestination($event)" (closed)="closeMoveTo()"/>
+}
+
+@if (iconPickerOpen()) {
+	<icon-picker-dialog (pick)="onIconPicked($event)" (none)="onIconPicked(null)" (close)="closeIconPicker()"></icon-picker-dialog>
+}
+
+@if (importDialogOpen()) {
+	<import-old-plans-dialog [initialRequest]="importDialogRequest()" (apply)="onImportApply($event)" (close)="closeImportDialog()"></import-old-plans-dialog>
+}
+
+@if (fileDragOver()) {
+	<div class="file-drop-overlay"><fa-icon [icon]="faFileImport"></fa-icon> 把 .sft 文件拖到这里即可导入</div>
+}
+
+<ng-template #treeToggle let-id let-open="open" let-visible="visible">
+	@if (visible) {
+		<button class="btn btn-link btn-sm p-0 text-body tree-toggle" type="button" tabindex="-1" [attr.aria-label]="open ? 'Collapse' : 'Expand'" [attr.aria-expanded]="open" (click)="toggleCollapse(id); $event.stopPropagation()">
+			<fa-icon [icon]="open ? faCaretDown : faCaretRight"></fa-icon>
+		</button>
+	} @else {
+		<span class="tree-toggle"></span>
+	}
+</ng-template>

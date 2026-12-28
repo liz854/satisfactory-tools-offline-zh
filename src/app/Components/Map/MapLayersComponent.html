@@ -1,0 +1,185 @@
+<div class="layers-header d-flex align-items-center gap-2 ps-3 pe-1 py-1">
+	<span class="fw-semibold flex-grow-1">图层</span>
+	<div class="btn-group btn-group-sm" role="group" aria-label="标记样式">
+		<button type="button" class="btn btn-outline-secondary" [class.active]="!state.symbols" [attr.aria-pressed]="!state.symbols" (click)="setSymbols(false)">图标</button>
+		<button type="button" class="btn btn-outline-secondary" [class.active]="state.symbols" [attr.aria-pressed]="state.symbols" (click)="setSymbols(true)">符号</button>
+	</div>
+	<button type="button" class="btn btn-link btn-sm text-reset" aria-label="关闭图层面板" (click)="closed.emit()">
+		<fa-icon [icon]="faXmark"></fa-icon>
+	</button>
+</div>
+@if (photo) {
+	<div class="background-bar d-flex align-items-center gap-2 ps-3 pe-2 py-1">
+		<span class="flex-grow-1 small text-body-secondary">
+			@if (state.drawn) {
+				背景图
+			} @else {
+				底图：{{ photo.credit }}
+			}
+		</span>
+		<div class="btn-group btn-group-sm" role="group" aria-label="底图样式">
+			<button type="button" class="btn btn-outline-secondary" [class.active]="!state.drawn" [attr.aria-pressed]="!state.drawn" (click)="setDrawn(false)">实景</button>
+			<button type="button" class="btn btn-outline-secondary" [class.active]="state.drawn" [attr.aria-pressed]="state.drawn" (click)="setDrawn(true)">手绘</button>
+		</div>
+	</div>
+}
+<div class="layers-body">
+	@for (layer of mainLayers; track layer.id) {
+		<ng-container *ngTemplateOutlet="layerSection; context: {$implicit: layer}"/>
+	} @empty {
+		<div class="text-secondary small px-3 py-2">当前游戏版本暂无可用图层。</div>
+	}
+	@if (gameName !== null) {
+		@if (gameLayers.length > 0) {
+			<div class="game-head">当前存档：{{ gameName }}</div>
+			@for (layer of gameLayers; track layer.id) {
+				<ng-container *ngTemplateOutlet="layerSection; context: {$implicit: layer}"/>
+			}
+		}
+	} @else if (mainLayers.length > 0) {
+		<button type="button" class="game-empty" (click)="loadSave.emit()">
+			<span class="game-empty-title">你的游戏存档</span>
+			<span class="game-empty-text">导入本地存档以隐藏已收集的目标。</span>
+			<span class="game-empty-rows" aria-hidden="true">
+				<span><span class="fake-switch"></span>显示已收集物品</span>
+				<span><span class="fake-switch"></span>显示已占用节点</span>
+			</span>
+		</button>
+	}
+</div>
+
+<ng-template #layerSection let-layer>
+	<section class="layer" [class.layer-off]="!state.isLayerOn(layer.id)">
+		<div class="grid-row layer-row">
+			<span class="form-switch switch">
+				<input
+					class="form-check-input"
+					type="checkbox"
+					role="switch"
+					[id]="'map-layer-' + layer.id"
+					[checked]="state.isLayerOn(layer.id)"
+					(change)="toggleLayer(layer, $event)"
+				/>
+			</span>
+			<label class="layer-label text-truncate" [class.wide]="columnGroup(layer) === null" [for]="'map-layer-' + layer.id">{{ layer.label }}</label>
+			@if (columnGroup(layer); as group) {
+				<span class="purities">
+					<!-- Each column's box shows or hides that purity for every resource, so it stays in view while the list is folded. -->
+					@for (column of group.columns; track column.purity) {
+						<label class="purity purity-head" [tooltip]="column.label + ': ' + column.count" placement="top" container="body">
+							<map-marker-swatch [shape]="column.purity" color="#cfd6de"/>
+							<input
+								class="form-check-input"
+								type="checkbox"
+								[attr.aria-label]="column.label + '，全部资源'"
+								[checked]="state.shownState(column.ids) === 'all'"
+								[indeterminate]="state.shownState(column.ids) === 'some'"
+								(change)="setIds(column.ids, $any($event.target).checked)"
+							/>
+						</label>
+					}
+				</span>
+			}
+			<span class="count text-secondary small">
+				@if (layer.count !== null) {
+					{{ layer.count }}
+				} @else if (isLoading(layer)) {
+					<span class="spinner-border spinner-border-sm" role="status" aria-label="加载中"></span>
+				}
+			</span>
+			<span class="fold">
+				@if (layer.listed) {
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary fold-btn"
+						[attr.aria-expanded]="isExpanded(layer)"
+						[attr.aria-label]="(isExpanded(layer) ? '收起' : '展开') + layer.label + '列表'"
+						(click)="toggleExpanded(layer)"
+					><fa-icon [icon]="faChevronDown" [fixedWidth]="true" [class.flipped]="isExpanded(layer)"></fa-icon></button>
+				}
+			</span>
+		</div>
+
+		@if (isExpanded(layer)) {
+			<div class="layer-list">
+				@if (isPending(layer)) {
+					<div class="list-loading text-secondary small">
+						<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+						加载中…
+					</div>
+				}
+				@for (group of layer.groups; track group.label) {
+					@if (group.categories.length > 1) {
+						<div class="grid-row group-row">
+							<span></span>
+							<label class="item-label wide">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									[attr.aria-label]="'显示全部' + (group.label || layer.label)"
+									[checked]="state.shownState(groupIds(group)) === 'all'"
+									[indeterminate]="state.shownState(groupIds(group)) === 'some'"
+									(change)="setIds(groupIds(group), $any($event.target).checked)"
+								/>
+								<span class="group-label text-truncate">{{ group.label || '全部' }}</span>
+							</label>
+							<span class="count"></span>
+							<span></span>
+						</div>
+					}
+					@for (category of group.categories; track category.key) {
+						<div class="grid-row category-row">
+							<span></span>
+							<label class="item-label" [class.wide]="group.columns.length === 0" [for]="'map-category-' + layer.id + '-' + category.key">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									[id]="'map-category-' + layer.id + '-' + category.key"
+									[checked]="state.shownState(category.ids) === 'all'"
+									[indeterminate]="state.shownState(category.ids) === 'some'"
+									(change)="setIds(category.ids, $any($event.target).checked)"
+								/>
+								<ng-container *ngTemplateOutlet="marker; context: {$implicit: category}"/>
+								<span class="text-truncate">{{ category.label }}</span>
+								<button
+									type="button"
+									class="btn btn-link btn-sm only-btn"
+									[attr.aria-label]="'仅显示' + category.label"
+									(click)="showOnly(layer, category, $event)"
+								>仅看</button>
+							</label>
+							@if (group.columns.length > 0) {
+								<span class="purities">
+									@for (column of group.columns; track column.purity) {
+										<span class="purity">
+											@if (purityOf(category, column.purity); as purity) {
+												<input
+													class="form-check-input"
+													type="checkbox"
+													[attr.aria-label]="category.label + ', ' + purity.label"
+													[tooltip]="purity.label + ': ' + purity.count" placement="top" container="body"
+													[checked]="state.isShown(purity.id)"
+													(change)="setIds([purity.id], $any($event.target).checked)"
+												/>
+											}
+										</span>
+									}
+								</span>
+							}
+							<span class="count text-secondary small">{{ category.countText }}</span>
+							<span></span>
+						</div>
+					}
+				}
+			</div>
+		}
+	</section>
+</ng-template>
+
+<ng-template #marker let-category>
+	@if (!state.symbols && category.iconUrl) {
+		<img class="marker-icon" [src]="category.iconUrl" alt="" loading="lazy" [style.border-color]="category.color"/>
+	} @else {
+		<map-marker-swatch [shape]="category.shape" [color]="category.color"/>
+	}
+</ng-template>

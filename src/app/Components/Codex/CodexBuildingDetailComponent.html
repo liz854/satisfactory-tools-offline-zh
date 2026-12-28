@@ -1,0 +1,115 @@
+@if (building(); as building) {
+	<div class="container-fluid py-3">
+		<codex-detail-header backLink="buildings" backLabel="建筑" [icons]="[building.icon]" [name]="building.name" [mod]="building.mod">
+			@if (building.description) {
+				<p class="mt-2 mb-0" style="white-space: pre-line;">{{ building.description }}</p>
+			}
+		</codex-detail-header>
+
+		@if (buildCost().length > 0) {
+			<codex-section heading="建造成本">
+				<codex-item-amount-list [amounts]="buildCost()"/>
+			</codex-section>
+		}
+
+		<codex-section heading="属性" [flush]="true">
+			<table class="table table-sm">
+				<tbody>
+					@if (building.powerUsage > 0) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">耗电量</th>
+							<td>{{ formatter.power(building.powerUsage) }}</td>
+						</tr>
+					} @else if (variablePowerRange(); as range) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">耗电量</th>
+							<td>随配方变化 <small class="text-secondary">({{ range }})</small></td>
+						</tr>
+					}
+					@if (building.powerProduction > 0) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">发电功率</th>
+							<td>{{ formatter.power(building.powerProduction) }}</td>
+						</tr>
+					}
+					@if (building.canOverclock) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">超频范围</th>
+							<td>{{ overclockRange(building) }}</td>
+						</tr>
+					}
+					@if (building.canSloop) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">索莫晶体槽位</th>
+							<td>{{ building.sloopSlots }}</td>
+						</tr>
+					}
+					@if (building.manufacturingSpeed > 0 && building.manufacturingSpeed !== 1) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">制造速度</th>
+							<td>{{ formatter.percent(building.manufacturingSpeed) }}</td>
+						</tr>
+					}
+					@if (building.storageSize > 0) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">存储容量</th>
+							<td>{{ building.storageSize }} 个槽位</td>
+						</tr>
+					}
+					@if (building.beltSpeed > 0) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">传送带速度</th>
+							<td>{{ formatter.rate(building.beltSpeed) }}</td>
+						</tr>
+					}
+					@if (building.miningRatePerCycle > 0) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">采矿速率</th>
+							<td>每 {{ formatter.duration(building.miningCycleLength) }}周期 {{ formatter.amount(building.miningRatePerCycle) }}</td>
+						</tr>
+					}
+					@if (building.isVehicle) {
+						<tr>
+							<th class="text-secondary fw-normal" style="width: 40%;">类型</th>
+							<td>载具</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</codex-section>
+
+		@if (building.fuel.length > 0) {
+			<codex-section heading="燃料">
+				<ul class="list-unstyled mb-0">
+					@for (fuel of building.fuel; track $index) {
+						<li class="d-flex align-items-center flex-wrap gap-2 py-1">
+							<codex-entity-link [link]="'items/' + fuel.item.className" [icons]="[fuel.item.icon]" [name]="fuel.item.name" [mod]="fuel.item.mod"/>
+							@if (fuel.supplementalItem) {
+								<span class="text-secondary small">+ 辅助燃料</span>
+								<codex-entity-link [link]="'items/' + fuel.supplementalItem.className" [icons]="[fuel.supplementalItem.icon]" [name]="fuel.supplementalItem.name" [mod]="fuel.supplementalItem.mod"/>
+							}
+							@if (fuel.byproduct) {
+								<span class="text-secondary small"><fa-icon [icon]="faChevronRight"></fa-icon> 副产物</span>
+								<codex-entity-link [link]="'items/' + fuel.byproduct.className" [icons]="[fuel.byproduct.icon]" [name]="fuel.byproduct.name" [mod]="fuel.byproduct.mod"/>
+							}
+						</li>
+					}
+				</ul>
+			</codex-section>
+		}
+
+		@if (unlockedBy().length > 0) {
+			<codex-section heading="解锁自" [flush]="true">
+				<codex-schematic-list [schematics]="unlockedBy()"/>
+			</codex-section>
+		}
+
+		@if (recipes().length > 0) {
+			<codex-section heading="可用配方" [flush]="true">
+				<codex-recipe-list [recipes]="recipes()"/>
+			</codex-section>
+		}
+	</div>
+} @else {
+	<codex-not-found section="buildings" [segment]="buildingClassNameSignal() ?? ''"/>
+}

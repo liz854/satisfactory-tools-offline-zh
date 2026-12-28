@@ -1,0 +1,715 @@
+{
+  "generatedAt": "2026-12-28T00:00:00.000Z",
+  "categories": [
+    {
+      "id": "start",
+      "name": "快速上手",
+      "articles": [
+        "getting-started",
+        "offline-and-local-data"
+      ]
+    },
+    {
+      "id": "planner",
+      "name": "规划器与画布",
+      "articles": [
+        "planner-panels",
+        "graph-editing",
+        "subplans-and-folders"
+      ]
+    },
+    {
+      "id": "request",
+      "name": "生产请求与求解",
+      "articles": [
+        "production-requests",
+        "recipes-machines-input",
+        "byproducts-and-sink",
+        "power-overclock-sloops",
+        "optimisation"
+      ]
+    },
+    {
+      "id": "world",
+      "name": "图鉴、地图与本地存档",
+      "articles": [
+        "codex-guide",
+        "map-guide",
+        "save-import-guide"
+      ]
+    },
+    {
+      "id": "settings",
+      "name": "设置与版本说明",
+      "articles": [
+        "settings-guide",
+        "versions-and-mods"
+      ]
+    }
+  ],
+  "articles": {
+    "getting-started": {
+      "title": "快速上手：做出第一份生产方案",
+      "summary": "从输入目标产量到看懂计算结果与流程图，三分钟上手规划器。",
+      "keywords": [
+        "入门",
+        "新手",
+        "第一个方案",
+        "计算",
+        "生产链",
+        "规划器"
+      ],
+      "topics": {
+        "planner.first-plan": "新建方案并输入生产目标",
+        "planner.calculation": "开始计算与查看结果",
+        "planner.old-tools": "迁移旧版工具留下的方案"
+      },
+      "sections": [
+        {
+          "id": "新建方案并输入生产目标",
+          "title": "新建方案并输入生产目标",
+          "level": 2
+        },
+        {
+          "id": "开始计算与查看结果",
+          "title": "开始计算与查看结果",
+          "level": 2
+        },
+        {
+          "id": "让结果更贴近你的游戏存档",
+          "title": "让结果更贴近你的游戏存档",
+          "level": 2
+        },
+        {
+          "id": "迁移旧版工具留下的方案",
+          "title": "迁移旧版工具留下的方案",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "offline-and-local-data",
+        "planner-panels"
+      ],
+      "category": "start",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "offline-and-local-data": {
+      "title": "离线运行、本地存储与备份",
+      "summary": "离线版的数据存在哪里、如何备份方案，以及账号与分享功能为何移除。",
+      "keywords": [
+        "离线",
+        "本地存储",
+        "备份",
+        "导出",
+        "导入",
+        "sft",
+        "账号",
+        "分享"
+      ],
+      "topics": {
+        "account.plans": "方案存在哪里",
+        "settings.account": "账户设置为什么不见了",
+        "planner.sharing": "方案交换与分享说明"
+      },
+      "sections": [
+        {
+          "id": "方案存在哪里",
+          "title": "方案存在哪里",
+          "level": 2
+        },
+        {
+          "id": "导出与导入-sft-备份文件",
+          "title": "导出与导入 .sft 备份文件",
+          "level": 2
+        },
+        {
+          "id": "账户设置为什么不见了",
+          "title": "账户设置为什么不见了",
+          "level": 2
+        },
+        {
+          "id": "方案交换与分享说明",
+          "title": "方案交换与分享说明",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "getting-started",
+        "planner-panels"
+      ],
+      "category": "start",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "planner-panels": {
+      "title": "规划器面板布局与分工",
+      "summary": "认识方案、生产请求、计算结果、检查器、图鉴、帮助与地图各面板的作用。",
+      "keywords": [
+        "面板",
+        "布局",
+        "左侧栏",
+        "窗口",
+        "图鉴面板",
+        "检查器"
+      ],
+      "topics": {
+        "planner.panels": "面板的基本操作",
+        "panel.plans": "方案面板-plans",
+        "panel.calculator": "生产请求面板-calculator",
+        "panel.overview": "计算结果面板-overview",
+        "panel.inspector": "检查器面板-inspector",
+        "panel.power": "耗电量与发电信息在哪看",
+        "panel.items": "物品清单与统计",
+        "panel.build-cost": "建筑建造成本汇总",
+        "panel.settings": "流程图布局选项",
+        "panel.codex": "图鉴面板-codex",
+        "panel.help": "帮助面板-help",
+        "panel.map": "地图面板-map"
+      },
+      "sections": [
+        {
+          "id": "面板的基本操作",
+          "title": "面板的基本操作",
+          "level": 2
+        },
+        {
+          "id": "方案面板-plans",
+          "title": "方案面板（plans）",
+          "level": 2
+        },
+        {
+          "id": "生产请求面板-calculator",
+          "title": "生产请求面板（calculator）",
+          "level": 2
+        },
+        {
+          "id": "计算结果面板-overview",
+          "title": "计算结果面板（overview）",
+          "level": 2
+        },
+        {
+          "id": "检查器面板-inspector",
+          "title": "检查器面板（inspector）",
+          "level": 2
+        },
+        {
+          "id": "耗电量与发电信息在哪看",
+          "title": "耗电量与发电信息在哪看",
+          "level": 2
+        },
+        {
+          "id": "物品清单与统计",
+          "title": "物品清单与统计",
+          "level": 2
+        },
+        {
+          "id": "建筑建造成本汇总",
+          "title": "建筑建造成本汇总",
+          "level": 2
+        },
+        {
+          "id": "流程图布局选项",
+          "title": "流程图布局选项",
+          "level": 2
+        },
+        {
+          "id": "图鉴面板-codex",
+          "title": "图鉴面板（codex）",
+          "level": 2
+        },
+        {
+          "id": "帮助面板-help",
+          "title": "帮助面板（help）",
+          "level": 2
+        },
+        {
+          "id": "地图面板-map",
+          "title": "地图面板（map）",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "graph-editing",
+        "getting-started"
+      ],
+      "category": "planner",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "graph-editing": {
+      "title": "流程图编辑、节点与连线",
+      "summary": "手动添加节点、改接线、合并拆分、锁定布局与机器分组设置。",
+      "keywords": [
+        "画布",
+        "节点",
+        "连线",
+        "流程图",
+        "手动编辑",
+        "合并",
+        "拆分",
+        "锁定"
+      ],
+      "topics": {
+        "planner.graph": "认识流程图节点与连线",
+        "planner.manual-editing": "手动添加与修改节点",
+        "planner.machine-groups": "机器分组与显示精度"
+      },
+      "sections": [
+        {
+          "id": "认识流程图节点与连线",
+          "title": "认识流程图节点与连线",
+          "level": 2
+        },
+        {
+          "id": "手动添加与修改节点",
+          "title": "手动添加与修改节点",
+          "level": 2
+        },
+        {
+          "id": "机器分组与显示精度",
+          "title": "机器分组与显示精度",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "planner-panels",
+        "subplans-and-folders"
+      ],
+      "category": "planner",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "subplans-and-folders": {
+      "title": "子方案与文件夹管理",
+      "summary": "把复杂大厂拆成子产线模块，或用文件夹统一共享配方和资源设置。",
+      "keywords": [
+        "子方案",
+        "子产线",
+        "文件夹",
+        "分组",
+        "嵌套",
+        "父方案"
+      ],
+      "topics": {
+        "planner.subplans": "什么时候用子方案",
+        "planner.folders": "文件夹与共享设置"
+      },
+      "sections": [
+        {
+          "id": "什么时候用子方案",
+          "title": "什么时候用子方案",
+          "level": 2
+        },
+        {
+          "id": "文件夹与共享设置",
+          "title": "文件夹与共享设置",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "graph-editing",
+        "getting-started"
+      ],
+      "category": "planner",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "production-requests": {
+      "title": "生产目标与资源上限",
+      "summary": "如何设定每分钟产量、限制外部矿物开采速度以及管理共享资源池。",
+      "keywords": [
+        "生产目标",
+        "目标产量",
+        "资源",
+        "矿物上限",
+        "原材料",
+        "共享池"
+      ],
+      "topics": {
+        "request.production": "设置生产目标",
+        "request.resources": "资源与开采上限"
+      },
+      "sections": [
+        {
+          "id": "设置生产目标",
+          "title": "设置生产目标",
+          "level": 2
+        },
+        {
+          "id": "资源与开采上限",
+          "title": "资源与开采上限",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "recipes-machines-input",
+        "getting-started"
+      ],
+      "category": "request",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "recipes-machines-input": {
+      "title": "配方、机器与已有输入",
+      "summary": "勾选替代配方、限制可用机器型号，以及录入仓库里现成的中间产物。",
+      "keywords": [
+        "配方",
+        "替代配方",
+        "硬盘配方",
+        "机器",
+        "已有输入",
+        "库存"
+      ],
+      "topics": {
+        "request.recipes": "配方标签页-选哪些配方参与计算",
+        "request.machines": "机器标签页-可用设备范围",
+        "request.input": "输入标签页-利用仓库现货"
+      },
+      "sections": [
+        {
+          "id": "配方标签页-选哪些配方参与计算",
+          "title": "配方标签页：选哪些配方参与计算",
+          "level": 2
+        },
+        {
+          "id": "机器标签页-可用设备范围",
+          "title": "机器标签页：可用设备范围",
+          "level": 2
+        },
+        {
+          "id": "输入标签页-利用仓库现货",
+          "title": "输入标签页：利用仓库现货",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "production-requests",
+        "byproducts-and-sink"
+      ],
+      "category": "request",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "byproducts-and-sink": {
+      "title": "副产物与 AWESOME 回收器",
+      "summary": "处理精炼/冶炼中多出来的副产品，不让多余物品卡住整条产线。",
+      "keywords": [
+        "副产物",
+        "副产品",
+        "回收器",
+        "AWESOME",
+        "钐",
+        "铝土矿",
+        "树脂",
+        "焦炭"
+      ],
+      "topics": {
+        "request.byproducts": "副产物标签页-允许多余产物怎么处理",
+        "request.sink": "回收器标签页-自动消化富余物品"
+      },
+      "sections": [
+        {
+          "id": "副产物标签页-允许多余产物怎么处理",
+          "title": "副产物标签页：允许多余产物怎么处理",
+          "level": 2
+        },
+        {
+          "id": "回收器标签页-自动消化富余物品",
+          "title": "回收器标签页：自动消化富余物品",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "recipes-machines-input",
+        "power-overclock-sloops"
+      ],
+      "category": "request",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "power-overclock-sloops": {
+      "title": "发电燃料、超频与索莫晶体",
+      "summary": "配置自备电厂的燃料比例、设定默认超频速度，以及分配索莫晶体增产预算。",
+      "keywords": [
+        "发电",
+        "燃料",
+        "电力",
+        "超频",
+        "能量碎片",
+        "索莫晶体",
+        "sloop"
+      ],
+      "topics": {
+        "request.power": "发电设备与燃料选择",
+        "request.overclocking": "超频设置",
+        "request.sloops": "索莫晶体增产预算"
+      },
+      "sections": [
+        {
+          "id": "发电设备与燃料选择",
+          "title": "发电设备与燃料选择",
+          "level": 2
+        },
+        {
+          "id": "超频设置",
+          "title": "超频设置",
+          "level": 2
+        },
+        {
+          "id": "索莫晶体增产预算",
+          "title": "索莫晶体增产预算",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "byproducts-and-sink",
+        "optimisation"
+      ],
+      "category": "request",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "optimisation": {
+      "title": "求解优化目标与参数权重",
+      "summary": "理解求解器在原材料、耗电、机器占地与已有输入之间如何做取舍。",
+      "keywords": [
+        "优化",
+        "权重",
+        "最省原料",
+        "耗电",
+        "机器数量",
+        "无解"
+      ],
+      "topics": {
+        "request.optimisation": "优化目标开关与含义"
+      },
+      "sections": [
+        {
+          "id": "优化目标开关与含义",
+          "title": "优化目标开关与含义",
+          "level": 2
+        },
+        {
+          "id": "调参建议",
+          "title": "调参建议",
+          "level": 3
+        }
+      ],
+      "seeAlso": [
+        "power-overclock-sloops",
+        "getting-started"
+      ],
+      "category": "request",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "codex-guide": {
+      "title": "图鉴：查询配方与建筑",
+      "summary": "图鉴里能查到什么、如何按名称或分类筛选，以及一键送去生产。",
+      "keywords": [
+        "图鉴",
+        "百科",
+        "查询",
+        "配方表",
+        "建筑属性",
+        "解锁条件"
+      ],
+      "topics": {
+        "versions.game": "图鉴与游戏版本的关系"
+      },
+      "sections": [
+        {
+          "id": "图鉴里能查到什么",
+          "title": "图鉴里能查到什么",
+          "level": 2
+        },
+        {
+          "id": "搜索与筛选技巧",
+          "title": "搜索与筛选技巧",
+          "level": 2
+        },
+        {
+          "id": "图鉴与游戏版本的关系",
+          "title": "图鉴与游戏版本的关系",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "map-guide",
+        "getting-started"
+      ],
+      "category": "world",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "map-guide": {
+      "title": "交互式地图与选址评估",
+      "summary": "离线查看矿点分布、切换纯度与收集品图层、圈定资源区域和评估建厂位置。",
+      "keywords": [
+        "地图",
+        "矿点",
+        "纯度",
+        "能量蛞蝓",
+        "索莫晶体",
+        "坠毁现场",
+        "热力图",
+        "选址"
+      ],
+      "topics": {},
+      "sections": [
+        {
+          "id": "图层与标记",
+          "title": "图层与标记",
+          "level": 2
+        },
+        {
+          "id": "标记已占用与已收集",
+          "title": "标记已占用与已收集",
+          "level": 2
+        },
+        {
+          "id": "框定资源区域",
+          "title": "框定资源区域",
+          "level": 2
+        },
+        {
+          "id": "选址评估热力图",
+          "title": "选址评估热力图",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "codex-guide",
+        "save-import-guide"
+      ],
+      "category": "world",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "save-import-guide": {
+      "title": "导入本地游戏存档（.sav）",
+      "summary": "安全地在浏览器本地解析 .sav，把游戏解锁进度和地图收集进度同步进工具。",
+      "keywords": [
+        "sav",
+        "存档",
+        "导入存档",
+        "游戏进度",
+        "解锁",
+        "存档路径"
+      ],
+      "topics": {
+        "planner.save-import": "如何导入-sav-文件"
+      },
+      "sections": [
+        {
+          "id": "如何导入-sav-文件",
+          "title": "如何导入 .sav 文件",
+          "level": 2
+        },
+        {
+          "id": "能导入哪些信息",
+          "title": "能导入哪些信息",
+          "level": 2
+        },
+        {
+          "id": "版本不匹配怎么办",
+          "title": "版本不匹配怎么办",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "map-guide",
+        "getting-started"
+      ],
+      "category": "world",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "settings-guide": {
+      "title": "设置项说明（显示、布局与快捷键）",
+      "summary": "定制数字格式、流程图配色样式、规划器行为和按键绑定。",
+      "keywords": [
+        "设置",
+        "快捷键",
+        "数字格式",
+        "小数点",
+        "流程图配色",
+        "默认设置"
+      ],
+      "topics": {
+        "settings.numbers": "数字格式设置",
+        "settings.graph": "流程图外观设置",
+        "settings.planner": "规划器行为设置",
+        "settings.plan-defaults": "方案默认值设置",
+        "settings.hotkeys": "快捷键设置"
+      },
+      "sections": [
+        {
+          "id": "数字格式设置",
+          "title": "数字格式设置",
+          "level": 2
+        },
+        {
+          "id": "流程图外观设置",
+          "title": "流程图外观设置",
+          "level": 2
+        },
+        {
+          "id": "规划器行为设置",
+          "title": "规划器行为设置",
+          "level": 2
+        },
+        {
+          "id": "方案默认值设置",
+          "title": "方案默认值设置",
+          "level": 2
+        },
+        {
+          "id": "快捷键设置",
+          "title": "快捷键设置",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "versions-and-mods",
+        "getting-started"
+      ],
+      "category": "settings",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    },
+    "versions-and-mods": {
+      "title": "游戏版本与模组功能说明",
+      "summary": "内置的普通版与 FICSMAS 版有什么区别，为什么离线版不含模组目录与自定义世界编辑器。",
+      "keywords": [
+        "版本",
+        "FICSMAS",
+        "节日版",
+        "模组",
+        "mods",
+        "自定义版本",
+        "世界生成"
+      ],
+      "topics": {
+        "versions.custom": "为什么不能用在线自定义版本",
+        "mods.overview": "模组目录为什么移除了",
+        "mods.editor": "模组编辑器说明"
+      },
+      "sections": [
+        {
+          "id": "内置的两个游戏版本",
+          "title": "内置的两个游戏版本",
+          "level": 2
+        },
+        {
+          "id": "为什么不能用在线自定义版本",
+          "title": "为什么不能用在线自定义版本",
+          "level": 2
+        },
+        {
+          "id": "模组目录为什么移除了",
+          "title": "模组目录为什么移除了",
+          "level": 2
+        },
+        {
+          "id": "模组编辑器说明",
+          "title": "模组编辑器说明",
+          "level": 2
+        }
+      ],
+      "seeAlso": [
+        "settings-guide",
+        "getting-started"
+      ],
+      "category": "settings",
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    }
+  }
+}

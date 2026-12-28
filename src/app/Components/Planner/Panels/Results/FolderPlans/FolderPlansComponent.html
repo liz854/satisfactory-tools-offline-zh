@@ -1,0 +1,71 @@
+@if (rows().length === 0) {
+	<info-note>此文件夹中还没有方案。</info-note>
+} @else {
+	<div class="sort-select align-items-center gap-2 mb-2">
+		<label class="small text-secondary" for="folder-plans-sort">排序方式</label>
+		<select id="folder-plans-sort" class="form-select form-select-sm bg-dark text-light border-secondary w-auto" [value]="sort().key + (sort().descending ? ':desc' : '')" (change)="sortFromSelect($any($event.target).value)">
+			<option value="order">列表顺序</option>
+			<option value="name">名称</option>
+			<option value="power:desc">电力（从高到低）</option>
+			<option value="buildings:desc">按建筑数量从多到少</option>
+			<option value="sloops:desc">索莫晶体（从多到少）</option>
+			<option value="shards:desc">能量碎片（从多到少）</option>
+		</select>
+	</div>
+	<table class="table table-dark table-sm align-middle mb-0 table-stack">
+		<thead>
+			<tr>
+				@for (column of columns; track column.key) {
+					<th [class.text-end]="column.numeric" [attr.aria-sort]="ariaSort(column)">
+						<button type="button" class="sort-button" [class.sorted]="sort().key === column.key" (click)="sortBy(column)">
+							@switch (column.key) {
+								@case ('sloops') { <game-icon [hash]="sloopIcon()" [size]="18" alt=""></game-icon> }
+								@case ('shards') { <game-icon [hash]="shardIcon()" [size]="18" alt=""></game-icon> }
+							}
+							<span [class.visually-hidden]="column.key === 'sloops' || column.key === 'shards'">{{ column.label }}</span>
+							<fa-icon class="sort-icon" [icon]="sortIcon(column)"></fa-icon>
+						</button>
+					</th>
+				}
+				<th>主要消耗资源</th>
+			</tr>
+		</thead>
+		<tbody>
+			@for (row of rows(); track row.planId) {
+				<tr>
+					<td class="stack-full">
+						<a class="plan-link" role="button" tabindex="0" (click)="openPlan(row.planId)" (keydown.enter)="openPlan(row.planId)">{{ row.name }}</a>
+						@if (row.failed) {
+							<span class="badge text-bg-danger ms-1" title="上次计算失败，以下数值来自最近一次成功的结果。">计算失败</span>
+						} @else if (row.outdated) {
+							<span class="badge text-bg-warning ms-1" title="自上次计算后设置或共享资源已发生变化">待重算</span>
+						}
+					</td>
+					<td class="text-end text-nowrap" data-label="电力">
+						<span class="text-warning"><power-draw [draw]="row.consumption"></power-draw></span>
+						@if (!rateFormatter.isZero(row.production)) {
+							<span class="made text-success">{{ rateFormatter.power(row.production) }} made</span>
+						}
+					</td>
+					<td class="text-end" data-label="建筑" [class.text-secondary]="row.buildings === 0">{{ row.buildings }}</td>
+					<td class="text-end" data-label="索莫晶体" [class.text-secondary]="row.sloops === 0">{{ row.sloops }}</td>
+					<td class="text-end" data-label="能量碎片" [class.text-secondary]="row.shards === 0">{{ row.shards }}</td>
+					<td class="stack-full" data-label="主要消耗资源">
+						@if (row.resources.length === 0) {
+							<span class="text-secondary">无</span>
+						} @else {
+							<span class="resource-list">
+								@for (resource of topResources(row); track resource.item.className) {
+									<span class="resource"><game-icon [hash]="resource.item.icon" [size]="18" [alt]="resource.item.name"></game-icon>{{ rateFormatter.rate(resource.used, resource.item) }}</span>
+								}
+								@if (row.resources.length > 3) {
+									<span class="text-secondary" [tooltip]="moreResources(row)" container="body" placement="top">+{{ row.resources.length - 3 }}</span>
+								}
+							</span>
+						}
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+}

@@ -1,0 +1,118 @@
+<div class="site-header d-flex align-items-center gap-2 ps-3 pe-1 py-1">
+	<span class="fw-semibold flex-grow-1">选址评估</span>
+	@if (sites.computing()) {
+		<span class="spinner-border spinner-border-sm text-secondary" role="status" aria-label="计算中"></span>
+	}
+	<button type="button" class="btn btn-link btn-sm text-reset" aria-label="关闭选址评估" (click)="closed.emit()">
+		<fa-icon [icon]="faXmark"></fa-icon>
+	</button>
+</div>
+<div class="site-body px-3 py-2">
+	@if (explanation; as picked) {
+		<map-site-card
+			class="site-picked"
+			[embedded]="true"
+			[explanation]="picked"
+			[saved]="saved"
+			[spotBlocker]="spotBlocker"
+			[clearable]="clearable"
+			(useSpot)="useSpot.emit()"
+			(removeSpot)="removeSpot.emit()"
+			(closed)="clearSpot.emit()"
+		/>
+	}
+	@switch (sites.status()) {
+		@case ('no-target') {
+			<info-note>{{ targets.selectable ? '请先选择一个方案或文件夹。' : '请先打开一个方案或文件夹。' }}热力图将展示工厂在哪些位置能就近获取所需资源。</info-note>
+		}
+		@case ('not-calculated') {
+			<info-note>{{ sites.target()?.plan ? '请先计算方案。' : '请先计算文件夹中的方案。' }}热力图根据方案的开采量进行计算。</info-note>
+		}
+		@case ('nothing-mined') {
+			<info-note>无可选址资源：方案未开采任何有上限的资源（水、氮气等无限资源不参与计算）。</info-note>
+		}
+		@case ('loading') {
+			<div class="d-flex align-items-center gap-2 small text-secondary">
+				<span class="spinner-border spinner-border-sm" role="status"></span>正在加载资源节点…
+			</div>
+		}
+		@case ('ready') {
+			<p class="small text-secondary mb-2">绿色区域离方案所需的资源节点最近。点击地图可查看在该处建厂时会使用哪些节点。</p>
+		}
+	}
+
+	@if (sites.blocker(); as blocker) {
+		@if (sites.status() !== 'no-target') {
+			<info-note class="d-block mb-2">{{ blocker }}下方选项暂时不可修改。</info-note>
+		}
+	}
+	<fieldset [disabled]="sites.blocker() !== null">
+		<div class="mb-2">
+			<label class="form-label small mb-1" for="map-site-mode">评分方式</label>
+			<select id="map-site-mode" class="form-select form-select-sm" (change)="setMode($event)">
+				@for (entry of modes; track entry.mode) {
+					<option [value]="entry.mode" [selected]="sites.options().mode === entry.mode">{{ entry.label }}</option>
+				}
+			</select>
+			<div class="small text-secondary mt-1">{{ modeDescription }}</div>
+		</div>
+		<div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+			<div class="form-check mb-0">
+				<input class="form-check-input" type="checkbox" id="map-site-fluid" [checked]="sites.options().fluidCost" (change)="setFluidCost($event)"/>
+				<label class="form-check-label" for="map-site-fluid">流体运输代价更高（权重加成）</label>
+			</div>
+			<select class="form-select form-select-sm w-auto" aria-label="流体距离系数" [disabled]="!sites.options().fluidCost" (change)="setFluidFactor($event)">
+				@for (factor of fluidFactors; track factor) {
+					<option [value]="factor" [selected]="sites.options().fluidFactor === factor">×{{ factor }}</option>
+				}
+			</select>
+		</div>
+		@if (sites.areaAvailable()) {
+			<div class="form-check mb-2">
+				<input class="form-check-input" type="checkbox" id="map-site-area" [checked]="sites.options().areaOnly" (change)="setAreaOnly($event)"/>
+				<label class="form-check-label" for="map-site-area">仅计算资源区域内的节点</label>
+			</div>
+		}
+	</fieldset>
+	<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+		<span class="small text-secondary">采集配置</span>
+		<map-conveyors/>
+	</div>
+
+	@if (sites.status() === 'ready') {
+		@if (sites.result(); as result) {
+			@if (result.spots.length > 0) {
+				<div class="site-label text-secondary mt-3 mb-1">最佳位置 · {{ sites.options().mode === 'farthest' ? '按最远节点' : '按距离总和' }}</div>
+				<div class="d-flex gap-1">
+					@for (entry of result.spots; track $index) {
+						<button type="button" class="btn btn-sm btn-outline-secondary flex-fill d-flex align-items-center justify-content-center gap-2" [attr.aria-label]="'查看最佳位置 ' + ($index + 1)" (click)="spot.emit(entry)">
+							<span class="spot-number">{{ $index + 1 }}</span>
+							<span class="numbers">{{ distance(entry) }}</span>
+						</button>
+					}
+				</div>
+			}
+		}
+		<div class="site-label text-secondary mt-3 mb-1">方案开采的资源</div>
+		@if (allFitOneNode(sites.rows())) {
+			<info-note class="d-block mb-2">{{ sites.rows().length === 1 ? '单个节点即可满足方案的开采需求' : '每种资源各一个节点即可满足方案的开采需求' }}。工厂建在其旁边就无需铺设长距离传送带。</info-note>
+		}
+		@for (row of sites.rows(); track row.className) {
+			<div class="site-row">
+				<span class="d-flex align-items-center gap-2" style="min-width: 0">
+					<game-icon [hash]="iconHash(row)" [size]="20"/>
+					<span class="text-truncate">{{ row.name }}</span>
+				</span>
+				<span class="numbers small text-end">{{ rate(row, row.demand) }}</span>
+			</div>
+			@if (fitsOneNode(row) && !allFitOneNode(sites.rows())) {
+				<div class="small text-secondary mb-1">一个节点即可满足。</div>
+			}
+			@if (shortfall(row)) {
+				<div class="small text-warning mb-1">
+					{{ row.nodeCount === 0 ? '没有可开采该资源的节点。' : '附近 ' + row.nodeCount + ' 个节点合计仅能提供 ' + rate(row, row.capacity) + '，热力图已将其全部计入。' }}
+				</div>
+			}
+		}
+	}
+</div>

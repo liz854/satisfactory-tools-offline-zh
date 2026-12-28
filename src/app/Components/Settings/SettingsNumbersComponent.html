@@ -1,0 +1,100 @@
+<settings-section [resetCategories]="['numbers']" helpTopic="settings.numbers" title="数字格式" [icon]="sectionIcon" description="设置所有工具中物品数量、电力和时钟速度的显示格式。">
+		<div class="subsection-title">格式</div>
+		<div class="row g-3">
+			<div class="col-12 col-lg-6">
+				<label class="form-label" for="decimal-separator">小数点符号</label><setting-reset-button category="numbers" field="decimalSeparator"/>
+				<select
+					id="decimal-separator"
+					class="form-select"
+					[ngModel]="numbers.decimalSeparator"
+					(ngModelChange)="set('decimalSeparator', $event)"
+				>
+					<option value="dot">点号 - 1234.5</option>
+					<option value="comma">逗号 - 1234,5</option>
+				</select>
+			</div>
+
+			<div class="col-12 col-lg-6">
+				<label class="form-label" for="power-display">电力显示方式</label><setting-reset-button category="numbers" field="powerDisplay"/>
+				<select
+					id="power-display"
+					class="form-select"
+					[ngModel]="numbers.powerDisplay"
+					(ngModelChange)="set('powerDisplay', $event)"
+				>
+					<option value="scaled">按需使用更大单位 - MW / GW / TW</option>
+					<option value="mw">仅使用兆瓦 - MW</option>
+				</select>
+			</div>
+
+			<div class="col-12 col-lg-6">
+				<label class="form-label" for="item-precision">物品数量小数位数</label><setting-reset-button category="numbers" field="itemAmountPrecision"/>
+				<input
+					id="item-precision"
+					numberInput
+					min="0"
+					max="6"
+					integer
+					class="form-control text-start"
+					[ngModel]="numbers.itemAmountPrecision"
+					(ngModelChange)="setPrecision('itemAmountPrecision', $event, 6)"
+				/>
+			</div>
+
+			<div class="col-12">
+				<div class="form-check">
+					<input
+						id="show-fluid-unit"
+						type="checkbox"
+						class="form-check-input"
+						[ngModel]="numbers.showFluidUnit"
+						(ngModelChange)="set('showFluidUnit', $event)"
+					/>
+					<label class="form-check-label" for="show-fluid-unit">
+						为流体显示 m³ 单位（显示“120 m³/分钟”而不是“120/分钟”）
+					</label><setting-reset-button category="numbers" field="showFluidUnit"/>
+				</div>
+			</div>
+		</div>
+		<settings-more label="时钟速度与机器数量的小数位数" [fields]="precisionFields">
+			<div class="row g-3">
+				<div class="col-12 col-lg-6">
+					<label class="form-label" for="clock-precision">时钟速度小数位数</label><setting-reset-button category="numbers" field="clockSpeedPrecision"/>
+					<input
+						id="clock-precision"
+						numberInput
+						min="0"
+						max="4"
+						integer
+						class="form-control text-start"
+						[ngModel]="numbers.clockSpeedPrecision"
+						(ngModelChange)="setPrecision('clockSpeedPrecision', $event, 4)"
+					/>
+					<div class="form-text">游戏最多支持 4 位小数。</div>
+				</div>
+
+				<div class="col-12 col-lg-6">
+					<label class="form-label" for="machine-precision">机器数量小数位数</label><setting-reset-button category="numbers" field="machineCountPrecision"/>
+					<input
+						id="machine-precision"
+						numberInput
+						min="0"
+						max="6"
+						integer
+						class="form-control text-start"
+						[ngModel]="numbers.machineCountPrecision"
+						(ngModelChange)="setPrecision('machineCountPrecision', $event, 6)"
+					/>
+					<div class="form-text">当流程图以小数显示机器数量时使用。</div>
+				</div>
+			</div>
+		</settings-more>
+
+		<div class="subsection-title">预览</div>
+		<div class="row g-2">
+			<div class="col-auto"><span class="badge text-bg-secondary">数量：{{ rateFormatter.amount(1234.5678) }}</span></div>
+			<div class="col-auto"><span class="badge text-bg-secondary">时钟：{{ rateFormatter.clock(66.6667) }}%</span></div>
+			<div class="col-auto"><span class="badge text-bg-secondary">机器：{{ rateFormatter.machineCount(3.84615) }}×</span></div>
+			<div class="col-auto"><span class="badge text-bg-secondary">电力：{{ rateFormatter.power(1500) }}</span></div>
+		</div>
+</settings-section>

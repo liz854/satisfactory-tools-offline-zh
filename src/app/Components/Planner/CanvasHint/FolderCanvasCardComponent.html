@@ -1,0 +1,43 @@
+@if (folder(); as folder) {
+	<div class="folder-card" role="region" [attr.aria-label]="'文件夹 ' + folder.name">
+		<div class="folder-card-title"><fa-icon [icon]="faFolderOpen" class="folder-icon"></fa-icon><span>{{ folder.name }}</span></div>
+		<div class="small">{{ contentsText() }}</div>
+		@if (overview(); as overview) {
+			@if (overview.plans.length === 0) {
+				<p class="my-2">文件夹本身没有独立流程图。请向其中添加方案，或在方案面板中把方案拖到此文件夹上。</p>
+			} @else {
+				<div class="totals">
+					<span>耗电 <span class="figure"><power-draw [draw]="overview.consumption"></power-draw></span></span>
+					<span>建筑 <span class="figure">{{ overview.totalBuildings }}</span></span>
+					@if (overview.sloops > 0) {
+						<span>索莫晶体 <span class="figure">{{ overview.sloops }}</span></span>
+					}
+					@if (overview.shards > 0) {
+						<span>能量碎片 <span class="figure">{{ overview.shards }}</span></span>
+					}
+				</div>
+				<ul class="plan-list">
+					@for (plan of listedPlans(); track plan.planId) {
+						<li>
+							<button type="button" (click)="openPlan(plan.planId)">
+								<game-icon [hash]="iconOf(plan.planId)" [size]="18" alt=""></game-icon>
+								<span class="name">{{ plan.name }}</span>
+								<span class="stat">{{ plan.buildings }} 台建筑 · <power-draw [draw]="plan.consumption"></power-draw></span>
+							</button>
+						</li>
+					}
+					@if (hiddenPlanCount() > 0) {
+						<li class="small text-secondary px-1">另有 {{ hiddenPlanCount() }} 个</li>
+					}
+				</ul>
+			}
+		}
+		<div class="d-flex flex-wrap gap-2">
+			<button type="button" class="btn btn-sm btn-success" (click)="createPlan()"><fa-icon [icon]="faPlus"></fa-icon> 在此新建方案</button>
+			@if ((overview()?.plans?.length ?? 0) > 0) {
+				<button type="button" class="btn btn-sm btn-outline-light" (click)="openPlansTable()"><fa-icon [icon]="faTableList"></fa-icon> 对比方案</button>
+			}
+			<button type="button" class="btn btn-sm btn-outline-light" (click)="openSettings()"><fa-icon [icon]="faSliders"></fa-icon> 文件夹设置</button>
+		</div>
+	</div>
+}

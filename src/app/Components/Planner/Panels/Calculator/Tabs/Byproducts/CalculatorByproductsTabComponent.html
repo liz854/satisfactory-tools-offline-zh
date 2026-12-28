@@ -1,0 +1,36 @@
+<div class="p-2 d-flex flex-column gap-2">
+	<info-note>未勾选的物品必须在厂内全部消耗完。</info-note>
+	<div class="card">
+		<div class="card-header d-flex align-items-center flex-wrap gap-2 py-1 px-2">
+			<input
+				type="search"
+				class="form-control form-control-sm bg-dark text-light border-secondary flex-grow-1 w-auto"
+				style="min-width: 140px;"
+				name="byproduct-filter"
+				placeholder="按物品名称筛选…"
+				[(ngModel)]="filter"
+			/>
+			<button class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(items, true)">全部</button>
+			<button class="btn btn-sm btn-outline-secondary py-0" type="button" (click)="setAll(items, false)">无</button>
+		</div>
+		<div class="card-body p-2">
+			@for (item of items; track item.className) {
+				<div class="form-check">
+					<input
+						class="form-check-input"
+						type="checkbox"
+						[id]="'byproduct-' + item.className"
+						[checked]="isEnabled(item)"
+						(change)="toggle(item)"
+					/>
+					<label class="form-check-label d-flex align-items-center gap-2 w-100" [for]="'byproduct-' + item.className">
+						<game-icon [hash]="item.icon" [size]="18"></game-icon>
+						<span class="text-truncate">{{ item.name }}</span><mod-label class="ms-1" [mod]="item.mod"/>
+					</label>
+				</div>
+			} @empty {
+				<div class="text-secondary fst-italic">没有符合筛选条件的物品。</div>
+			}
+		</div>
+	</div>
+</div>

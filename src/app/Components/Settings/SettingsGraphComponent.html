@@ -1,0 +1,266 @@
+<settings-section [resetCategories]="['graph']" helpTopic="settings.graph" title="流程图" [icon]="sectionIcon" description="设置生产流程图的显示效果。方向、连线形状和间距随每个方案保存，其默认值在“方案默认值”页设置。">
+		<div class="subsection-title">图上显示内容</div>
+		<div class="row g-2">
+			@for (item of iconToggles; track item.key) {
+				<div class="col-12 col-lg-6">
+					<div class="form-check">
+						<input
+							[id]="item.key"
+							type="checkbox"
+							class="form-check-input"
+							[ngModel]="toggle(item.key)"
+							(ngModelChange)="set(item.key, $event)"
+						/>
+						<label class="form-check-label" [for]="item.key">{{ item.label }}</label><setting-reset-button category="graph" [field]="item.key"/>
+					</div>
+				</div>
+			}
+			<div class="col-12 col-lg-6">
+				<div class="form-check">
+					<input
+						id="sloopGlow"
+						type="checkbox"
+						class="form-check-input"
+						[ngModel]="graph.sloopGlow"
+						(ngModelChange)="set('sloopGlow', $event)"
+					/>
+					<label class="form-check-label" for="sloopGlow">带索莫晶体的节点显示光晕</label><setting-reset-button category="graph" field="sloopGlow"/>
+				</div>
+			</div>
+			<div class="col-12 col-lg-6">
+				<div class="form-check">
+					<input
+						id="simplifyWhenZoomedOut"
+						type="checkbox"
+						class="form-check-input"
+						[ngModel]="graph.simplifyWhenZoomedOut"
+						(ngModelChange)="set('simplifyWhenZoomedOut', $event)"
+					/>
+					<label class="form-check-label" for="simplifyWhenZoomedOut">缩小时简化流程图显示</label><setting-reset-button category="graph" field="simplifyWhenZoomedOut"/>
+					<div class="form-text">当文字小到难以阅读时，改用更大的名称和图标。</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="subsection-title">大小</div>
+		<div class="row g-3 mb-2">
+			<div class="col-12 col-lg-6">
+				<label class="form-label" for="node-scale">节点大小</label><setting-reset-button category="graph" field="nodeScale"/>
+				<select
+					id="node-scale"
+					class="form-select"
+					[ngModel]="graph.nodeScale"
+					(ngModelChange)="setNodeScale($event)"
+				>
+					@for (option of scaleOptions; track option.value) {
+						<option [ngValue]="option.value">{{ option.label }}</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-lg-6">
+				<label class="form-label" for="edge-scale">连线标签大小</label><setting-reset-button category="graph" field="edgeScale"/>
+				<select
+					id="edge-scale"
+					class="form-select"
+					[ngModel]="graph.edgeScale"
+					(ngModelChange)="setEdgeScale($event)"
+				>
+					@for (option of scaleOptions; track option.value) {
+						<option [ngValue]="option.value">{{ option.label }}</option>
+					}
+				</select>
+				<div class="form-text">每条连线上的物品名称、速率和图标。</div>
+			</div>
+		</div>
+		<div class="form-text">节点调大后可能会重叠，在规划器中按“重新排列”即可恢复。</div>
+
+		<div class="subsection-title">配方节点</div>
+		<div class="row g-3">
+			<div class="col-12 col-lg-6">
+				<label class="form-label" for="machine-display">机器数量显示方式</label><setting-reset-button category="graph" field="machineDisplay"/>
+				<select
+					id="machine-display"
+					class="form-select"
+					[ngModel]="graph.machineDisplay"
+					(ngModelChange)="set('machineDisplay', $event)"
+				>
+					@for (option of machineDisplayOptions; track option.value) {
+						<option [value]="option.value">{{ option.label }}</option>
+					}
+				</select>
+				<div class="form-text">{{ machineDisplayDescription }}</div>
+			</div>
+			<div class="col-12 col-lg-6">
+				<div class="form-label">预览</div>
+				<div class="node-preview" [style.border-color]="graph.nodeAccentColors.recipe" [style.background]="previewFill" [class.dark-text]="previewDarkText" [class.white-text]="previewWhiteText">
+					<div class="fw-bold">铁板</div>
+					@if (previewBoldLine !== '') {
+						<div class="fw-bold small">{{ previewBoldLine }}</div>
+					}
+					@for (line of previewGroupLines; track $index) {
+						<div class="small group-line">{{ line }}</div>
+					}
+				</div>
+			</div>
+		</div>
+
+		<div class="subsection-title">节点配色</div>
+		<div class="preset-list mb-1">
+			@for (preset of presets; track preset.id) {
+				<button type="button" class="preset" [class.active]="isActivePreset(preset)" [tooltip]="preset.description" container="body" placement="top" (click)="applyPreset(preset)">
+					<span>{{ preset.label }}</span>
+					<span class="preset-swatches">
+						@for (type of nodeTypes; track type.key) {
+							<span class="preset-swatch" [style.background]="swatchFill(preset, type.key)" [style.border-color]="preset.colors[type.key]"></span>
+						}
+					</span>
+				</button>
+			}
+		</div>
+		<div class="form-text mb-3">分不清节点颜色？试试<strong>色盲友好</strong>配色。</div>
+		<settings-more label="填充强度与单色调整" [fields]="nodeColorFields">
+			<div class="mb-3" style="max-width: 480px;">
+				<label class="form-label d-flex justify-content-between" for="node-fill-strength">
+					<span>节点填充强度</span>
+					<span class="d-flex align-items-center">
+						{{ graph.nodeFillAmount * 100 | number: '1.0-0' }}%
+						<setting-reset-button category="graph" field="nodeFillAmount"/>
+					</span>
+				</label>
+				<input
+					id="node-fill-strength"
+					type="range"
+					class="form-range"
+					min="0.1"
+					max="1"
+					step="0.02"
+					[ngModel]="graph.nodeFillAmount"
+					(ngModelChange)="setNodeFillStrength($event)"
+				/>
+				<div class="form-text">数值较低时节点保持深色底配彩色边框；100% 为纯色填充。</div>
+			</div>
+			<div class="row g-2">
+				@for (type of nodeTypes; track type.key) {
+					<div class="col-6 col-md-4 col-xl-3">
+						<label class="form-label small mb-1 d-flex align-items-center" [for]="'color-' + type.key">
+							<span>{{ type.label }}</span>
+							<setting-reset-button category="graph" field="nodeAccentColors" [key]="type.key"/>
+						</label>
+						<input
+							[id]="'color-' + type.key"
+							type="color"
+							class="form-control form-control-color w-100"
+							[ngModel]="graph.nodeAccentColors[type.key]"
+							(ngModelChange)="setNodeColor(type.key, $event)"
+						/>
+					</div>
+				}
+			</div>
+		</settings-more>
+		<div class="form-text mt-2">单台机器的配色随方案保存，可在生产请求面板的“排列 ▾”菜单中修改。</div>
+
+		<div class="subsection-title">连线</div>
+		<div class="form-check">
+			<input
+				id="showEdgeLabelBoxes"
+				type="checkbox"
+				class="form-check-input"
+				[ngModel]="graph.showEdgeLabelBoxes"
+				(ngModelChange)="set('showEdgeLabelBoxes', $event)"
+			/>
+			<label class="form-check-label" for="showEdgeLabelBoxes">连线标签显示背景框</label><setting-reset-button category="graph" field="showEdgeLabelBoxes"/>
+		</div>
+		<div class="form-check">
+			<input
+				id="autoDoneConnections"
+				type="checkbox"
+				class="form-check-input"
+				[ngModel]="graph.autoDoneConnections"
+				(ngModelChange)="set('autoDoneConnections', $event)"
+			/>
+			<label class="form-check-label" for="autoDoneConnections">节点标记完成时同步标记连线</label><setting-reset-button category="graph" field="autoDoneConnections"/>
+			<div class="form-text">关闭后可单独将连线标记为完成。</div>
+		</div>
+		<settings-more label="线条与标签框样式" [fields]="connectionStyleFields">
+			@if (graph.showEdgeLabelBoxes) {
+				<div class="row g-3 mt-0 mb-2">
+					<div class="col-12 col-sm-6 col-xl-3">
+						<label class="form-label" for="edge-label-box-border">标签框描边</label><setting-reset-button category="graph" field="edgeLabelBoxBorder"/>
+						<input
+							id="edge-label-box-border"
+							type="color"
+							class="form-control form-control-color w-100"
+							[ngModel]="labelBoxBorder"
+							(ngModelChange)="setLabelBoxBorder($event)"
+						/>
+						<div class="form-text">修改前与连线颜色保持一致。</div>
+					</div>
+					<div class="col-12 col-sm-6 col-xl-3">
+						<label class="form-label" for="edge-label-box-fill">标签框填充</label><setting-reset-button category="graph" field="edgeLabelBoxFill"/>
+						<input
+							id="edge-label-box-fill"
+							type="color"
+							class="form-control form-control-color w-100"
+							[ngModel]="graph.edgeLabelBoxFill"
+							(ngModelChange)="set('edgeLabelBoxFill', $event)"
+						/>
+						<div class="form-text">浅色填充自动使用深色文字。</div>
+					</div>
+					<div class="col-12 col-sm-6 col-xl-3">
+						<div class="form-label">预览</div>
+						<div class="label-box-preview">
+							<span class="label-box-pill" [style.background]="graph.edgeLabelBoxFill" [style.border-color]="labelBoxBorder" [class.dark-text]="labelBoxDarkText">
+								<span class="fw-bold">铁板</span>
+								<span class="small">20/分钟</span>
+							</span>
+						</div>
+					</div>
+				</div>
+			}
+			<div class="row g-3 mt-0 mb-2">
+				<div class="col-12 col-sm-6 col-xl-3">
+					<label class="form-label" for="edge-color">颜色</label><setting-reset-button category="graph" field="edgeColor"/>
+					<input
+						id="edge-color"
+						type="color"
+						class="form-control form-control-color w-100"
+						[ngModel]="graph.edgeColor"
+						(ngModelChange)="set('edgeColor', $event)"
+					/>
+				</div>
+				<div class="col-12 col-sm-6 col-xl-3">
+					<label class="form-label" for="edge-width">线条粗细</label><setting-reset-button category="graph" field="edgeWidth"/>
+					<select
+						id="edge-width"
+						class="form-select"
+						[ngModel]="graph.edgeWidth"
+						(ngModelChange)="setEdgeWidth($event)"
+					>
+						@for (option of edgeWidthOptions; track option.value) {
+							<option [ngValue]="option.value">{{ option.label }}</option>
+						}
+					</select>
+				</div>
+				<div class="col-12 col-sm-6 col-xl-3">
+					<label class="form-label" for="edge-arrow-size">箭头大小</label><setting-reset-button category="graph" field="edgeArrowSize"/>
+					<select
+						id="edge-arrow-size"
+						class="form-select"
+						[ngModel]="graph.edgeArrowSize"
+						(ngModelChange)="setEdgeArrowSize($event)"
+					>
+						@for (option of edgeArrowSizeOptions; track option.value) {
+							<option [ngValue]="option.value">{{ option.label }}</option>
+						}
+					</select>
+				</div>
+				<div class="col-12 col-sm-6 col-xl-3">
+					<div class="form-label">预览</div>
+					<svg class="edge-preview" viewBox="0 0 200 38" aria-hidden="true">
+						<line x1="8" y1="19" [attr.x2]="192 - graph.edgeArrowSize" y2="19" [attr.stroke]="graph.edgeColor" [attr.stroke-width]="graph.edgeWidth"/>
+						<path [attr.d]="edgeArrowPath" [attr.fill]="graph.edgeColor" [attr.stroke]="graph.edgeColor" [attr.stroke-width]="graph.edgeWidth"/>
+					</svg>
+				</div>
+			</div>
+		</settings-more>
+</settings-section>

@@ -1,0 +1,493 @@
+@if (activePlanLocal() && activePlan(); as plan) {
+
+	<read-only-plan-banner
+		[name]="planNames.displayName(plan)"
+		badge="仅本机"
+		(add)="addLocalPlanToMyPlans(plan)"
+	>
+		此方案来自本地存储。
+		点击按钮即可将其转为可编辑方案。
+	</read-only-plan-banner>
+
+} @else if (activePlan()) {
+
+	<div class="req-controls" [class.d-none]="toolbarFolded()">
+		<!-- container="body": the panel's overflow container would clip the menu. -->
+		<div class="btn-group" dropdown container="body" placement="bottom left">
+			<button
+				class="btn btn-sm btn-outline-secondary dropdown-toggle"
+				type="button"
+				dropdownToggle
+			><fa-icon [icon]="faSliders"></fa-icon> 方案</button>
+			<div *dropdownMenu class="dropdown-menu plan-menu" style="min-width: 300px;">
+				@if (!allGroupsFixed()) {
+					<ng-container *ngTemplateOutlet="progressMenuItem"/>
+					<button class="dropdown-item" type="button" (click)="resetSettings()">
+						<fa-icon [icon]="faRotateLeft" [fixedWidth]="true"></fa-icon> 重置为我的默认值
+						<span class="d-block text-wrap opacity-75 small">所有设置恢复为你的默认值{{ fixedGroups().length > 0 ? '（文件夹统一的设置保持不变）' : '' }}。</span>
+					</button>
+					@if (copySource(); as source) {
+						<button class="dropdown-item" type="button" (click)="copySettings()">
+							<fa-icon [icon]="faCopy" [fixedWidth]="true"></fa-icon> 复制设置自 {{ source.label }}
+							<span class="d-block text-wrap opacity-75 small">用它们的设置副本替换全部设置{{ fixedGroups().length > 0 ? '（文件夹统一的设置除外）' : '' }}。</span>
+						</button>
+					}
+				} @else if (fixedFolder(); as folder) {
+					<span class="dropdown-item-text text-secondary small text-wrap">全部设置由文件夹“{{ folder.name }}”统一管理。</span>
+				}
+				<div class="dropdown-divider"></div>
+				<button class="dropdown-item" type="button" (click)="exportPlan()">
+					<fa-icon [icon]="faFileExport" [fixedWidth]="true"></fa-icon> 导出到文件…
+				</button>
+				<button class="dropdown-item" type="button" (click)="clonePlan()">
+					<fa-icon [icon]="faClone" [fixedWidth]="true"></fa-icon> {{ activePlan()?.parentPlanId ? '克隆子方案' : '克隆方案' }}
+				</button>
+				@if (resetItems().length > 0) {
+					<div class="dropdown-divider"></div>
+					<h6 class="dropdown-header">重置</h6>
+					@for (item of resetItems(); track item.kind) {
+						<button class="dropdown-item" type="button" (click)="bulkReset(item.kind)">
+							<fa-icon [icon]="faRotateLeft" [fixedWidth]="true"></fa-icon> {{ item.label }}
+						</button>
+					}
+				}
+			</div>
+		</div>
+
+		<span class="flex-grow-1"></span>
+
+		<help-button [topic]="activeTabHelpTopic()"/>
+
+		@if (panelLayout.isMobile()) {
+			
+			<ng-container *ngTemplateOutlet="calculateGroup"/>
+			<rearrange-button [compact]="true"/>
+		} @else {
+			<rearrange-button/>
+
+			<ng-container *ngTemplateOutlet="calculateGroup"/>
+		}
+	</div>
+
+	<!-- On desktop the graph banner already explains a failed calculation; the sheet covers the graph on a phone. -->
+	@if (panelLayout.isMobile() || !planFailed()) {
+		<calculation-state-banner variant="calculator"/>
+	}
+	@if (actions.solveError()) {
+		<div class="alert alert-danger d-flex align-items-start gap-2 py-2 px-3 mx-2 mt-2 mb-0">
+			<span class="flex-grow-1">{{ actions.solveErrorDetail() ?? actions.solveError() }}</span>
+			<button type="button" class="btn-close flex-shrink-0" aria-label="关闭" (click)="actions.setSolveError(null)"></button>
+		</div>
+	}
+
+	<ng-container *ngTemplateOutlet="tabStrip; context: {locks: true}"></ng-container>
+
+	@if (isGroupTab(activeTab())) {
+		<div class="source-line">
+			@if (isFixedTab(activeTab()) && fixedFolder(); as folder) {
+				<span>{{ groupLabel($any(activeTab())) }}: <strong>folder "{{ folder.name }}"</strong> ({{ activeTab() === 'resources' && folder.resourcePool ? 'one shared pool for all plans' : 'same for all plans' }})</span>
+				<span aria-hidden="true">·</span>
+				<button class="btn btn-link btn-sm p-0 source-action" type="button" (click)="openFixedFolder()">打开文件夹</button>
+			} @else if (isParentTab(activeTab()) && parentPlan(); as parent) {
+				<span>
+					{{ groupLabel($any(activeTab())) }}: <strong>parent "{{ parent.name }}"</strong>
+					@if (activeTab() === 'resources') { （子方案开采量计入同一上限） }
+					@else if (activeTab() === 'sloops') { （子方案消耗计入同一预算） }
+				</span>
+				<span aria-hidden="true">·</span>
+				<button class="btn btn-link btn-sm p-0 source-action" type="button" (click)="openParentPlan()">打开上级方案</button>
+				<span aria-hidden="true">·</span>
+				<button class="btn btn-link btn-sm p-0 source-action" type="button" (click)="setParentGroup($any(activeTab()), false)">使用自己的设置</button>
+			} @else {
+				<span>{{ groupLabel($any(activeTab())) }}: <strong>本方案</strong></span>
+				@if (isOwnSubplanTab(activeTab()) && parentPlan(); as parent) {
+					<span aria-hidden="true">·</span>
+					<button class="btn btn-link btn-sm p-0 source-action" type="button" (click)="setParentGroup($any(activeTab()), true)">使用上级设置</button>
+				}
+			}
+		</div>
+	}
+
+	<div role="tabpanel" [id]="tabPanelId" [attr.aria-labelledby]="tabPanelLabelledBy" [attr.aria-label]="tabPanelLabelledBy ? null : activeTabDefinition.label">
+		<fieldset class="border-0 p-0 m-0 min-w-0" [disabled]="isLockedTab(activeTab())">
+			<ng-container *ngTemplateOutlet="tabBody"/>
+		</fieldset>
+	</div>
+
+} @else if (activeFolder(); as folder) {
+
+	<folder-header/>
+
+	@if (folderHasCustomSettings() || customSettingsBlocker() === null) {
+	<div class="req-controls">
+		@if (folderHasCustomSettings()) {
+			<div class="btn-group" dropdown container="body" placement="bottom left">
+				<button
+					class="btn btn-sm btn-outline-secondary dropdown-toggle"
+					type="button"
+					dropdownToggle
+				><fa-icon [icon]="faSliders"></fa-icon> 文件夹</button>
+				<div *dropdownMenu class="dropdown-menu" style="min-width: 300px;">
+					<ng-container *ngTemplateOutlet="progressMenuItem"/>
+					<button class="dropdown-item" type="button" (click)="resetSettings()">
+						<fa-icon [icon]="faRotateLeft" [fixedWidth]="true"></fa-icon> 重置为我的默认值
+						<span class="d-block text-wrap opacity-75 small">所有设置恢复为你的默认值。</span>
+					</button>
+					@if (copySource(); as source) {
+						<button class="dropdown-item" type="button" (click)="copySettings()">
+							<fa-icon [icon]="faCopy" [fixedWidth]="true"></fa-icon> 复制设置自 {{ source.label }}
+							<span class="d-block text-wrap opacity-75 small">用它们的副本替换所有设置。</span>
+						</button>
+					}
+					<div class="dropdown-divider"></div>
+					<button class="dropdown-item" type="button" (click)="disableFolderSettings()">
+						<fa-icon [icon]="faXmark" [fixedWidth]="true"></fa-icon> 移除独立设置
+						<span class="d-block text-wrap opacity-75 small">此文件夹重新沿用{{ parentLabel() }}的设置。</span>
+					</button>
+				</div>
+			</div>
+
+			<div class="btn-group" dropdown container="body" placement="bottom left">
+				<button
+					class="btn btn-sm btn-outline-secondary dropdown-toggle"
+					type="button"
+					dropdownToggle
+					tooltip="新方案默认计算模式" placement="bottom"
+				>模式：{{ modeLabel() }}</button>
+				<div *dropdownMenu class="dropdown-menu" style="min-width: 280px;">
+					<h6 class="dropdown-header">默认计算模式</h6>
+					<ng-container *ngTemplateOutlet="modeItems"/>
+				</div>
+			</div>
+
+			<rearrange-button [folder]="true"/>
+		} @else if (customSettingsBlocker() === null) {
+			<rearrange-button [folder]="true"/>
+			<ng-container *ngTemplateOutlet="loadSaveButton; context: {$implicit: 'Give this folder its own settings from your game progress'}"/>
+		}
+	</div>
+	}
+
+	<ng-container *ngTemplateOutlet="tabStrip; context: {locks: false}"></ng-container>
+
+	<div role="tabpanel" [id]="tabPanelId" [attr.aria-labelledby]="tabPanelLabelledBy" [attr.aria-label]="tabPanelLabelledBy ? null : activeTabDefinition.label">
+				@if (folderHasCustomSettings()) {
+					@if (isGroupTab(activeTab())) {
+						<div class="d-flex align-items-center gap-2 flex-wrap px-2 pt-2">
+							<span class="text-secondary">{{ groupLabel($any(activeTab())) }} for plans inside:</span>
+							<div class="btn-group btn-group-sm" role="group">
+								<button
+									type="button"
+									class="btn"
+									[class.btn-secondary]="groupMode($any(activeTab())) === 'default'"
+									[class.btn-outline-secondary]="groupMode($any(activeTab())) !== 'default'"
+									[tooltip]="modeHints.default" placement="bottom"
+									(click)="setGroupMode($any(activeTab()), 'default')"
+								>新方案的默认值</button>
+								<button
+									type="button"
+									class="btn"
+									[class.btn-secondary]="groupMode($any(activeTab())) === 'fixed'"
+									[class.btn-outline-secondary]="groupMode($any(activeTab())) !== 'fixed'"
+									[disabled]="fixGroupsBlocker() !== null"
+									[tooltip]="modeHints.fixed" placement="bottom"
+									(click)="setGroupMode($any(activeTab()), 'fixed')"
+								>所有方案一致</button>
+								@if (activeTab() === 'resources') {
+									<button
+										type="button"
+										class="btn"
+										[class.btn-secondary]="groupMode('resources') === 'pool'"
+										[class.btn-outline-secondary]="groupMode('resources') !== 'pool'"
+										[disabled]="fixGroupsBlocker() !== null"
+										[tooltip]="modeHints.pool" placement="bottom"
+										(click)="setGroupMode('resources', 'pool')"
+									>共享池</button>
+								}
+							</div>
+							@if (fixGroupsBlocker(); as blocker) {
+								<span class="text-warning">{{ blocker }}</span>
+							}
+						</div>
+					}
+					<ng-container *ngTemplateOutlet="tabBody"/>
+				} @else {
+					<div class="p-2">
+						<info-note>
+							此文件夹沿用 {{ parentLabel() }}。
+							<button class="btn btn-link btn-sm p-0 align-baseline" type="button" (click)="openFolderSettings()">打开文件夹设置</button> 可改为独立设置。
+						</info-note>
+					</div>
+				}
+	</div>
+
+} @else {
+	<calculator-quick-start/>
+}
+
+@if (progressRequests.request(); as tab) {
+	@if (progressTargetName(); as targetName) {
+		<load-from-save-dialog [initialTab]="tab" [targetName]="targetName" (apply)="onLoadFromSaveApply($event)" (close)="closeLoadFromSave()"></load-from-save-dialog>
+	}
+}
+
+<ng-template #tabStrip let-locks="locks">
+	<div class="calc-tabs-wrap" [class.menu]="tabsMode() === 'menu'" #tabsWrap>
+		@if (tabsMode() === 'menu') {
+			<div class="btn-group w-100" dropdown container="body" placement="bottom left">
+				<button class="btn btn-sm panel-tab-select dropdown-toggle text-start d-flex align-items-center gap-2" type="button" dropdownToggle>
+					<fa-icon [icon]="activeTabDefinition.icon" [fixedWidth]="true" class="tab-select-icon"></fa-icon>
+					<span class="flex-grow-1">{{ activeTabDefinition.label }}</span>
+					<ng-container *ngTemplateOutlet="tabBadge; context: {tab: activeTabDefinition, locks: locks, counts: true}"></ng-container>
+				</button>
+				<!-- Narrow panels list every tab here; the less-used ones follow a divider instead of a nested More. -->
+				<div *dropdownMenu class="dropdown-menu w-100">
+					@for (tab of mainTabs(); track tab.id) {
+						<ng-container *ngTemplateOutlet="tabMenuItem; context: {tab: tab, locks: locks}"></ng-container>
+					}
+					@if (moreTabs().length > 0) {
+						<div class="dropdown-divider"></div>
+						@for (tab of moreTabs(); track tab.id) {
+							<ng-container *ngTemplateOutlet="tabMenuItem; context: {tab: tab, locks: locks}"></ng-container>
+						}
+					}
+				</div>
+			</div>
+		} @else {
+			<ul class="nav nav-tabs calc-tabs panel-tabs" [class.icons]="tabsMode() === 'icons'" role="tablist" aria-label="设置" (keydown)="onTabKeydown($event)">
+				@for (tab of mainTabs(); track tab.id) {
+					<ng-template #tabTip><ng-container *ngTemplateOutlet="tabTooltip; context: {tab: tab, locks: locks}"></ng-container></ng-template>
+					<li class="nav-item" role="presentation">
+						<button
+							class="nav-link"
+							type="button"
+							role="tab"
+							[id]="tabElementId(tab.id)"
+							[attr.aria-selected]="activeTab() === tab.id"
+							[attr.aria-controls]="tabPanelId"
+							[class.active]="activeTab() === tab.id"
+							[attr.aria-label]="tab.label"
+							[attr.aria-keyshortcuts]="hotkeys.ariaShortcut(tab.hotkey)"
+							[tooltip]="tabTip"
+							container="body" placement="bottom"
+							(click)="setTab(tab.id)"
+						>
+							<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: tabsMode() === 'full' || activeTab() === tab.id, counts: countsShown()}"></ng-container>
+						</button>
+					</li>
+				}
+				@if (moreTabs().length > 0) {
+					<!-- A tab from More shows in its own place next to More, so More stays where it is. -->
+					@if (moreTabActive()) {
+						<ng-template #openTip><ng-container *ngTemplateOutlet="tabTooltip; context: {tab: activeTabDefinition, locks: locks}"></ng-container></ng-template>
+						<li class="nav-item more-open" role="presentation">
+							<button
+								class="nav-link active"
+								type="button"
+								role="tab"
+								[id]="moreTabElementId"
+								aria-selected="true"
+								[attr.aria-controls]="tabPanelId"
+								[attr.aria-label]="activeTabDefinition.label"
+								[attr.aria-keyshortcuts]="hotkeys.ariaShortcut(activeTabDefinition.hotkey)"
+								[tooltip]="openTip"
+								container="body" placement="bottom"
+							>
+								<ng-container *ngTemplateOutlet="tabContent; context: {tab: activeTabDefinition, locks: locks, label: true, counts: countsShown()}"></ng-container>
+							</button>
+						</li>
+					}
+					<li class="nav-item" [class.more-split]="moreTabActive()" role="presentation" dropdown container="body" placement="bottom right">
+						<button
+							class="nav-link dropdown-toggle"
+							type="button"
+							aria-label="更多标签页"
+							aria-haspopup="menu"
+							tooltip="更多标签页"
+							container="body" placement="bottom"
+							dropdownToggle
+						>
+							<ng-container *ngTemplateOutlet="moreContent; context: {label: tabsMode() === 'full'}"></ng-container>
+						</button>
+						<div *dropdownMenu class="dropdown-menu dropdown-menu-end" style="min-width: 220px;">
+							@for (tab of moreTabs(); track tab.id) {
+								<ng-container *ngTemplateOutlet="tabMenuItem; context: {tab: tab, locks: locks}"></ng-container>
+							}
+						</div>
+					</li>
+				}
+			</ul>
+		}
+
+		<!--
+			Invisible copies of every tab in each look, measured to pick how the strip fits. The "-active" copies draw each tab
+			open, once in its place and once next to More ("more:" items). The last item of the others is the More button.
+		-->
+		<div #measureBox aria-hidden="true">
+			@for (measure of measureLooks; track measure.id) {
+				<ul class="nav nav-tabs calc-tabs panel-tabs tab-measure" [class.icons]="measure.icons" [attr.data-measure]="measure.id">
+					@for (tab of tabs; track tab.id) {
+						<li class="nav-item" [attr.data-tab]="tab.id"><span class="nav-link" [class.active]="measure.active">
+							<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: measure.label, counts: measure.counts}"></ng-container>
+						</span></li>
+					}
+					@if (measure.active) {
+						@for (tab of tabs; track tab.id) {
+							<li class="nav-item d-flex" [attr.data-tab]="'more:' + tab.id"><span class="nav-link active">
+								<ng-container *ngTemplateOutlet="tabContent; context: {tab: tab, locks: locks, label: true, counts: measure.counts}"></ng-container>
+							</span><span class="nav-link dropdown-toggle more-split-toggle">
+								<ng-container *ngTemplateOutlet="moreContent; context: {label: !measure.icons}"></ng-container>
+							</span></li>
+						}
+					} @else {
+						<li class="nav-item" data-tab="more"><span class="nav-link dropdown-toggle">
+							<ng-container *ngTemplateOutlet="moreContent; context: {label: !measure.icons}"></ng-container>
+						</span></li>
+					}
+				</ul>
+			}
+		</div>
+	</div>
+</ng-template>
+
+<ng-template #tabTooltip let-tab="tab" let-locks="locks">
+	<span>{{ tab.label }}</span>
+	@if (hotkeys.label(tab.hotkey); as key) {
+		<kbd class="ms-1">{{ key }}</kbd>
+	}
+	@if (badges().get(tab.id); as badge) {
+		<div>{{ badge.description }}</div>
+	}
+	@if (locks && isLockedTab(tab.id)) {
+		<div>{{ fixedTabTooltip(tab.id) }}</div>
+	}
+</ng-template>
+
+<ng-template #tabMenuItem let-tab="tab" let-locks="locks">
+	<button class="dropdown-item d-flex align-items-center gap-2" [class.active]="activeTab() === tab.id" type="button" (click)="setTab(tab.id)">
+		<fa-icon [icon]="tab.icon" [fixedWidth]="true"></fa-icon>
+		<span class="flex-grow-1">{{ tab.label }}</span>
+		<ng-container *ngTemplateOutlet="tabBadge; context: {tab: tab, locks: locks, counts: true}"></ng-container>
+	</button>
+</ng-template>
+
+<ng-template #moreContent let-label="label">
+	<fa-icon [icon]="faEllipsis"></fa-icon>
+	@if (label) {
+		<span>更多</span>
+	}
+</ng-template>
+
+<ng-template #tabContent let-tab="tab" let-locks="locks" let-label="label" let-counts="counts">
+	<fa-icon [icon]="tab.icon"></fa-icon>
+	@if (label) {
+		<span>{{ tab.label }}</span>
+	}
+	<ng-container *ngTemplateOutlet="tabBadge; context: {tab: tab, locks: locks, counts: counts}"></ng-container>
+</ng-template>
+
+<!-- The dot marks settings that come from the folder or the parent plan, not from this plan. It stays when the counts are hidden. -->
+<ng-template #tabBadge let-tab="tab" let-locks="locks" let-counts="counts">
+	@if (counts && badges().get(tab.id); as badge) {
+		<span class="badge tab-badge" [class.from-elsewhere]="locks && isLockedTab(tab.id)">{{ badge.text }}</span>
+	} @else if (locks && isLockedTab(tab.id)) {
+		<span class="badge tab-badge from-elsewhere empty"></span>
+	}
+</ng-template>
+
+<ng-template #loadSaveButton let-tooltip>
+	<button
+		class="btn btn-sm btn-outline-secondary load-save-btn"
+		aria-label="按你的游戏进度设置"
+		type="button"
+		[tooltip]="tooltip" placement="bottom"
+		(click)="openProgress()"
+	><fa-icon [icon]="faFileImport"></fa-icon> <span class="load-save-label">按游戏进度设置…</span></button>
+</ng-template>
+
+<ng-template #progressMenuItem>
+	<button class="dropdown-item" type="button" (click)="openProgress()">
+		<fa-icon [icon]="faFileImport" [fixedWidth]="true"></fa-icon> 按游戏进度设置…
+		<span class="d-block text-wrap opacity-75 small">仅使用已解锁内容：选择里程碑阶级或读取游戏存档。</span>
+	</button>
+</ng-template>
+
+<ng-template #calculateGroup>
+	<!-- container="body": the panel's overflow container would clip the menu. -->
+	<div class="btn-group" dropdown container="body" placement="bottom right">
+		@if (automaticIdle()) {
+			<!-- Nothing to press while automatic mode is up to date, so the button is only the mode menu. -->
+			<button
+				class="btn btn-sm btn-outline-secondary dropdown-toggle"
+				type="button"
+				tooltip="每次修改后自动重算。点击切换计算模式。" placement="bottom"
+				dropdownToggle
+			><fa-icon [icon]="faRotate"></fa-icon> 自动</button>
+		} @else {
+			<button
+				class="btn btn-sm btn-primary"
+				type="button"
+				[tooltip]="calculateHint() + hotkeys.suffix('planner.calculate')" [attr.aria-keyshortcuts]="hotkeys.ariaShortcut('planner.calculate')" placement="bottom"
+				[disabled]="actions.isCalculating()"
+				(click)="calculate()"
+			>
+				@if (actions.isCalculating()) {
+					<span class="spinner-border spinner-border-sm me-1" role="status"></span>Calculating…
+				} @else {
+					<fa-icon [icon]="faPlay"></fa-icon> {{ buttonLabel() }}
+				}
+			</button>
+
+			@if (actions.isCalculating()) {
+				<button
+					class="btn btn-sm btn-danger"
+					type="button"
+					tooltip="取消计算" placement="bottom"
+					(click)="cancel()"
+				><fa-icon [icon]="faXmark"></fa-icon></button>
+			} @else {
+				<button
+					class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split"
+					type="button"
+					dropdownToggle
+					tooltip="计算模式" placement="bottom"
+				><span class="visually-hidden">计算模式</span></button>
+			}
+		}
+
+		<div *dropdownMenu class="dropdown-menu dropdown-menu-end" style="min-width: 280px;">
+			<h6 class="dropdown-header">计算模式</h6>
+			<ng-container *ngTemplateOutlet="modeItems"/>
+		</div>
+	</div>
+</ng-template>
+
+<ng-template #modeItems>
+	@for (option of modeOptions; track option.mode) {
+		<button
+			class="dropdown-item"
+			[class.active]="mode() === option.mode"
+			type="button"
+			(click)="setMode(option.mode)"
+		>
+			{{ option.label }}
+			<span class="d-block text-wrap opacity-75">{{ option.description }}</span>
+		</button>
+	}
+</ng-template>
+
+<ng-template #tabBody>
+	@switch (activeTab()) {
+		@case ('request') { <calculator-production-tab></calculator-production-tab> }
+		@case ('input') { <calculator-input-tab></calculator-input-tab> }
+		@case ('recipes') { <calculator-recipes-tab></calculator-recipes-tab> }
+		@case ('machines') { <calculator-machines-tab></calculator-machines-tab> }
+		@case ('byproducts') { <calculator-byproducts-tab></calculator-byproducts-tab> }
+		@case ('resources') { <calculator-resources-tab></calculator-resources-tab> }
+		@case ('power') { <calculator-power-tab></calculator-power-tab> }
+		@case ('sink') { <calculator-sink-tab></calculator-sink-tab> }
+		@case ('sloops') { <calculator-sloops-tab></calculator-sloops-tab> }
+		@case ('overclocking') { <calculator-overclocking-tab></calculator-overclocking-tab> }
+		@case ('optimisation') { <calculator-optimisation-tab></calculator-optimisation-tab> }
+	}
+</ng-template>

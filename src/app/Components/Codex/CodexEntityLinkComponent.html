@@ -1,0 +1,7 @@
+<a class="entity-link" [codexLink]="link">
+	@for (icon of icons; track $index) {
+		<game-icon [hash]="icon" [size]="size"></game-icon>
+	}
+	<span class="entity-name">{{ name }}</span>
+</a>
+<mod-label class="ms-2" [mod]="mod"/>

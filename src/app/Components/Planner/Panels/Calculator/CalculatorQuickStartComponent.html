@@ -1,0 +1,15 @@
+<div class="p-3 quick-start">
+	<div class="fw-semibold mb-2">你想生产什么？</div>
+	<item-picker
+		[options]="itemOptions"
+		placeholder="选择物品"
+		(valueChange)="start($event)"
+	></item-picker>
+	<div class="small text-secondary mt-2">
+		@if (hasPlans) {
+			这将开始一个新方案。若要继续已有方案，请在“方案”面板中打开。
+		} @else {
+			这将开始你的第一个方案。若想手动搭建，也可以直接在画布上添加节点。
+		}
+	</div>
+</div>
